@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import type { OpeningMangaPanel as OpeningMangaPanelData, OpeningMangaStory, OpeningStoryOutcome } from './openingMangaManifest'
 import { OPENING_MANGA_STORY } from './openingMangaManifest'
@@ -126,6 +126,14 @@ export function OpeningMangaViewer({
   useEffect(() => {
     startAdventureMusic()
     preloadCutsceneJingle()
+    const previousOverflow = document.body.style.overflow
+    const previousDocumentOverflow = document.documentElement.style.overflow
+    document.body.style.overflow = 'hidden'
+    document.documentElement.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = previousOverflow
+      document.documentElement.style.overflow = previousDocumentOverflow
+    }
   }, [])
 
   useEffect(() => {
@@ -157,8 +165,6 @@ export function OpeningMangaViewer({
     return () => window.clearTimeout(introTimer)
   }, [currentScene.id, pageIndex])
 
-  const sceneMarkers = useMemo(() => SCENES.map((scene) => ({ ...scene, active: scene.id === currentScene.id })), [currentScene.id])
-
   return (
     <main
       className={'opening-manga cinematic-stage tone-' + currentScene.tone + (sceneIntro ? ' is-scene-intro' : '') + (!isPlaying ? ' is-paused is-camera-paused' : '')}
@@ -170,42 +176,18 @@ export function OpeningMangaViewer({
         <span className="opening-manga-particle particle-one" />
         <span className="opening-manga-particle particle-two" />
         <span className="opening-manga-particle particle-three" />
-        <span className="opening-manga-character opening-manga-character-left" />
-        <span className="opening-manga-character opening-manga-character-right" />
       </div>
       <div className="opening-manga-letterbox opening-manga-letterbox-top" aria-hidden="true" />
       <div className="opening-manga-letterbox opening-manga-letterbox-bottom" aria-hidden="true" />
 
       <header className="opening-manga-header">
-        <div className="opening-manga-brand">
-          <span className="opening-manga-seal" aria-hidden="true">✦</span>
-          <div className="opening-manga-brand-copy">
-            <p className="opening-manga-kicker">THE KRAMGRAM CHRONICLES</p>
-            <h1 id="opening-manga-title">{story.title}</h1>
-          </div>
-        </div>
+        <h1 id="opening-manga-title" className="opening-manga-sr-only">{story.title}</h1>
         <div className="opening-manga-header-actions">
-          <span className="opening-manga-chapter">{currentScene.eyebrow}</span>
           <button type="button" className="opening-manga-skip" aria-label="Skip Story" onClick={() => finish('skipped')}>
-            Skip Story <kbd>ESC</kbd>
+            Skip <kbd>ESC</kbd>
           </button>
         </div>
       </header>
-
-      <aside className="opening-manga-scene-rail" aria-label="Story chapters">
-        {sceneMarkers.map((scene) => (
-          <button key={scene.id} type="button" className={scene.active ? 'is-active' : ''} onClick={() => moveToPage(scene.range[0])}>
-            <span className="scene-rail-dot" aria-hidden="true" />
-            <span>{scene.eyebrow}</span>
-          </button>
-        ))}
-      </aside>
-
-      <section className="opening-manga-scene-copy" aria-live="polite">
-        <span className="opening-manga-scene-eyebrow">{currentScene.eyebrow}</span>
-        <h2>{currentScene.title}</h2>
-        <p>Shot {String(pageIndex + 1).padStart(2, '0')} <span aria-hidden="true">·</span> {isPlaying ? 'Ambient motion' : 'Motion paused'}</p>
-      </section>
 
       <section
         className="opening-manga-page opening-manga-stage"
@@ -225,7 +207,6 @@ export function OpeningMangaViewer({
           : <p className="opening-manga-empty">No story pages are configured yet.</p>}
       </section>
 
-      {sceneIntro && <div className="opening-manga-scene-card" aria-hidden="true"><span>{currentScene.eyebrow}</span><strong>{currentScene.title}</strong></div>}
       {errorMessage && <p className="opening-manga-error" role="alert">{errorMessage}</p>}
 
       <footer className="opening-manga-footer">
@@ -236,10 +217,9 @@ export function OpeningMangaViewer({
           <div className="opening-manga-progress-copy">
             <span className="opening-manga-page-number">{String(page ? pageIndex + 1 : 0).padStart(2, '0')}</span>
             <span className="opening-manga-page-total">/ {String(story.pages.length).padStart(2, '0')}</span>
-            <span className="opening-manga-progress-label">KRAMGRAM OPENING</span>
           </div>
           <div className="opening-manga-navigation">
-            <button type="button" className="opening-manga-motion" onClick={() => setIsPlaying((playing) => !playing)} aria-label={isPlaying ? 'Pause camera motion' : 'Resume camera motion'} aria-pressed={!isPlaying}>
+            <button type="button" className="opening-manga-motion opening-manga-sr-only" onClick={() => setIsPlaying((playing) => !playing)} aria-label={isPlaying ? 'Pause camera motion' : 'Resume camera motion'} aria-pressed={!isPlaying}>
               {isPlaying ? 'Pause motion' : 'Resume motion'}
             </button>
             <button type="button" onClick={() => moveToPage(pageIndex - 1)} disabled={isFirstPage || story.pages.length === 0} aria-label="Previous page">‹ Previous</button>
@@ -248,7 +228,7 @@ export function OpeningMangaViewer({
             </button>
           </div>
         </div>
-        <p className="opening-manga-page-count" aria-live="polite">Page {page ? pageIndex + 1 : 0} / {story.pages.length}</p>
+        <p className="opening-manga-page-count opening-manga-sr-only" aria-live="polite">Page {page ? pageIndex + 1 : 0} / {story.pages.length}</p>
       </footer>
     </main>
   )
