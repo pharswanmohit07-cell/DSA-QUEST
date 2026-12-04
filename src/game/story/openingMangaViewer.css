@@ -50,7 +50,7 @@
   position: relative;
   min-width: 0;
   min-height: 280px;
-  height: clamp(280px, 54vh, 560px);
+  height: clamp(280px, 68vh, 720px);
   margin: 0;
   overflow: hidden;
   border: 2px solid #d6b77c;

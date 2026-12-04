@@ -14,13 +14,13 @@ type OpeningMangaViewerProps = {
   story?: OpeningMangaStory
 }
 
-function MangaPanel({
+function MangaPageImage({
   panel,
-  panelNumber,
+  pageNumber,
   usePlaceholder,
 }: {
   panel: OpeningMangaPanelData
-  panelNumber: number
+  pageNumber: number
   usePlaceholder: boolean
 }) {
   const [imageFailed, setImageFailed] = useState(false)
@@ -41,19 +41,19 @@ function MangaPanel({
     : null
 
   return (
-    <figure className="opening-manga-panel" data-panel-id={panel.id} data-panel-number={panelNumber}>
+    <figure className="opening-manga-panel" data-page-id={panel.id} data-page-number={pageNumber}>
       {usePlaceholder || imageFailed ? (
         <div
           className={`opening-manga-art-fallback${usePlaceholder ? ' is-development-placeholder' : ''}`}
           role="img"
           aria-label={
             usePlaceholder
-              ? `Development placeholder for panel ${panelNumber}`
-              : `Artwork unavailable for panel ${panelNumber}`
+              ? `Development placeholder for page ${pageNumber}`
+              : `Artwork unavailable for page ${pageNumber}`
           }
         >
           <span className="opening-manga-panel-number">
-            {String(panelNumber).padStart(2, '0')}
+            {String(pageNumber).padStart(2, '0')}
           </span>
           <span>
             {usePlaceholder
@@ -65,14 +65,14 @@ function MangaPanel({
         <img
           className="opening-manga-art"
           src={panel.src}
-          alt={panel.caption || `Opening story illustration, panel ${panelNumber}`}
+          alt={panel.caption || `Kramgram manga page ${pageNumber}`}
           onLoad={() => setImageLoaded(true)}
           onError={() => setImageFailed(true)}
         />
       )}
       {!usePlaceholder && !imageFailed && !imageLoaded && (
         <div className="opening-manga-loading" role="status">
-          Loading panel {String(panelNumber).padStart(2, '0')}…
+          Loading page {String(pageNumber).padStart(2, '0')}…
         </div>
       )}
       {copy}
@@ -119,7 +119,7 @@ export function OpeningMangaViewer({
   }, [finish, isFirstPage, isLastPage, story.pages.length])
 
   const page = story.pages[pageIndex]
-  const panelNumberOffset = story.pages
+  const pageNumberOffset = story.pages
     .slice(0, pageIndex)
     .reduce((total, previousPage) => total + previousPage.panels.length, 0)
 
@@ -137,10 +137,10 @@ export function OpeningMangaViewer({
       >
         {page
           ? page.panels.map((panel, index) => (
-              <MangaPanel
+              <MangaPageImage
                 key={panel.id}
                 panel={panel}
-                panelNumber={panelNumberOffset + index + 1}
+                pageNumber={pageNumberOffset + index + 1}
                 usePlaceholder={usePlaceholders}
               />
             ))

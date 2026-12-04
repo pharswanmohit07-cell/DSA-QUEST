@@ -103,37 +103,52 @@ afterEach(() => {
 })
 
 describe('opening manga viewer', () => {
-  it('keeps the draft story panel references in manifest reading order', () => {
+  it('keeps all supplied Kramgram page images in manifest reading order', () => {
     const panels = OPENING_MANGA_STORY.pages.flatMap((page) => page.panels)
-    expect(OPENING_MANGA_STORY.title).toBe('The Shattering of Seven')
-    expect(OPENING_MANGA_STORY.pages).toHaveLength(5)
-    expect(panels).toHaveLength(10)
+    expect(OPENING_MANGA_STORY.title).toBe('Kramgram: The DSA Quest')
+    expect(OPENING_MANGA_STORY.pages).toHaveLength(21)
+    expect(panels).toHaveLength(21)
     expect(panels.map((panel) => panel.filename))
-      .toEqual(Array.from({ length: 10 }, (_, index) =>
-        `opening-panel-${String(index + 1).padStart(2, '0')}.png`,
+      .toEqual(Array.from({ length: 21 }, (_, index) =>
+        `page-${String(index + 1).padStart(2, '0')}.jpg`,
       ))
     expect(panels.map((panel) => panel.src))
-      .toEqual(Array.from({ length: 10 }, (_, index) =>
-        `/assets/opening-manga/opening-panel-${String(index + 1).padStart(2, '0')}.png`,
+      .toEqual(Array.from({ length: 21 }, (_, index) =>
+        `/assets/opening-manga/page-${String(index + 1).padStart(2, '0')}.jpg`,
       ))
     expect(panels.every((panel) =>
-      panel.narration === 'Story copy pending approval.' &&
-      panel.dialogue?.text === 'Story copy pending approval.',
+      !panel.narration && !panel.dialogue && !panel.caption,
     )).toBe(true)
+    expect(OPENING_MANGA_STORY.pages.every((page) => page.panels.length === 1)).toBe(true)
+  })
+
+  it('renders one complete manga page without duplicate dialogue overlays', () => {
+    mountViewer(false)
+
+    const image = host.querySelector<HTMLImageElement>('[data-page-number="1"] img')
+    expect(image?.getAttribute('src')).toBe('/assets/opening-manga/page-01.jpg')
+    expect(image?.getAttribute('alt')).toBe('Kramgram manga page 1')
+    expect(host.querySelectorAll('.opening-manga-panel')).toHaveLength(1)
+    expect(host.querySelector('.opening-manga-copy')).toBeNull()
+
+    clickButton('Next page')
+    const nextImage = host.querySelector<HTMLImageElement>('[data-page-number="2"] img')
+    expect(nextImage?.getAttribute('src')).toBe('/assets/opening-manga/page-02.jpg')
+    expect(host.querySelector('.opening-manga-copy')).toBeNull()
   })
 
   it('moves between pages and disables previous and next at the correct boundaries', () => {
     mountViewer()
 
-    expect(host.querySelector('.opening-manga-page')?.getAttribute('aria-label')).toBe('Page 1 of 5')
+    expect(host.querySelector('.opening-manga-page')?.getAttribute('aria-label')).toBe('Page 1 of 21')
     expect(host.querySelector<HTMLButtonElement>('[aria-label="Previous page"]')?.disabled).toBe(true)
 
     clickButton('Next page')
-    expect(host.querySelector('.opening-manga-page')?.getAttribute('aria-label')).toBe('Page 2 of 5')
+    expect(host.querySelector('.opening-manga-page')?.getAttribute('aria-label')).toBe('Page 2 of 21')
     expect(host.querySelector<HTMLButtonElement>('[aria-label="Previous page"]')?.disabled).toBe(false)
 
     act(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true })))
-    expect(host.querySelector('.opening-manga-page')?.getAttribute('aria-label')).toBe('Page 1 of 5')
+    expect(host.querySelector('.opening-manga-page')?.getAttribute('aria-label')).toBe('Page 1 of 21')
   })
 
   it('renders and navigates an alternate story with irregular panel counts', () => {
@@ -143,14 +158,14 @@ describe('opening manga viewer', () => {
     expect(host.querySelector('#opening-manga-title')?.textContent).toBe('Alternate Sample Story')
     expect(host.querySelector('.opening-manga-page')?.getAttribute('aria-label')).toBe('Page 1 of 3')
     expect(host.querySelectorAll('.opening-manga-panel')).toHaveLength(1)
-    expect(host.querySelector('.opening-manga-panel')?.getAttribute('data-panel-id'))
+    expect(host.querySelector('.opening-manga-panel')?.getAttribute('data-page-id'))
       .toBe('alternate-panel-1')
     expect(host.textContent).toContain('An optional first-page caption.')
 
     clickButton('Next page')
     expect(host.querySelector('.opening-manga-page')?.getAttribute('aria-label')).toBe('Page 2 of 3')
     expect(Array.from(host.querySelectorAll('.opening-manga-panel')).map((panel) =>
-      panel.getAttribute('data-panel-id'),
+      panel.getAttribute('data-page-id'),
     )).toEqual(['alternate-panel-2', 'alternate-panel-3', 'alternate-panel-4'])
     expect(host.querySelectorAll('.opening-manga-panel')).toHaveLength(3)
     expect(host.textContent).toContain('Sample speaker')
@@ -159,7 +174,7 @@ describe('opening manga viewer', () => {
     clickButton('Next page')
     expect(host.querySelector('.opening-manga-page')?.getAttribute('aria-label')).toBe('Page 3 of 3')
     expect(Array.from(host.querySelectorAll('.opening-manga-panel')).map((panel) =>
-      panel.getAttribute('data-panel-id'),
+      panel.getAttribute('data-page-id'),
     )).toEqual(['alternate-panel-5', 'alternate-panel-6'])
     expect(host.querySelector('.opening-manga-page-count')?.textContent).toBe('Page 3 / 3')
 
@@ -212,24 +227,24 @@ describe('opening manga viewer', () => {
 
   it('replaces a failed artwork image with an accessible fallback', () => {
     mountViewer(false)
-    const image = host.querySelector<HTMLImageElement>('[data-panel-number="1"] img')
+    const image = host.querySelector<HTMLImageElement>('[data-page-number="1"] img')
     expect(image).not.toBeNull()
-    expect(host.querySelector('[data-panel-number="1"] .opening-manga-loading')).not.toBeNull()
+    expect(host.querySelector('[data-page-number="1"] .opening-manga-loading')).not.toBeNull()
 
     act(() => image?.dispatchEvent(new Event('error')))
 
-    expect(host.querySelector('[data-panel-number="1"] img')).toBeNull()
-    expect(host.querySelector('[aria-label="Artwork unavailable for panel 1"]')).not.toBeNull()
+    expect(host.querySelector('[data-page-number="1"] img')).toBeNull()
+    expect(host.querySelector('[aria-label="Artwork unavailable for page 1"]')).not.toBeNull()
     expect(host.textContent).toContain('Artwork unavailable')
   })
 
   it('clears the loading state when an illustration loads', () => {
     mountViewer(false)
-    const image = host.querySelector<HTMLImageElement>('[data-panel-number="1"] img')
-    expect(host.querySelector('[data-panel-number="1"] .opening-manga-loading')).not.toBeNull()
+    const image = host.querySelector<HTMLImageElement>('[data-page-number="1"] img')
+    expect(host.querySelector('[data-page-number="1"] .opening-manga-loading')).not.toBeNull()
 
     act(() => image?.dispatchEvent(new Event('load')))
 
-    expect(host.querySelector('[data-panel-number="1"] .opening-manga-loading')).toBeNull()
+    expect(host.querySelector('[data-page-number="1"] .opening-manga-loading')).toBeNull()
   })
 })
