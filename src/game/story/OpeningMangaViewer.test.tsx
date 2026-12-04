@@ -137,6 +137,16 @@ describe('opening manga viewer', () => {
     expect(host.querySelector('.opening-manga-copy')).toBeNull()
   })
 
+  it('allows the cinematic camera movement to be paused and resumed', () => {
+    mountViewer()
+    expect(host.querySelector<HTMLButtonElement>('[aria-label="Pause camera motion"]')?.getAttribute('aria-pressed')).toBe('false')
+    clickButton('Pause motion')
+    expect(host.querySelector('.opening-manga')?.classList.contains('is-camera-paused')).toBe(true)
+    expect(host.querySelector<HTMLButtonElement>('[aria-label="Resume camera motion"]')?.getAttribute('aria-pressed')).toBe('true')
+    clickButton('Resume motion')
+    expect(host.querySelector('.opening-manga')?.classList.contains('is-camera-paused')).toBe(false)
+  })
+
   it('moves between pages and disables previous and next at the correct boundaries', () => {
     mountViewer()
 
