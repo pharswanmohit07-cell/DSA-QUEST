@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import type { OpeningMangaPanel as OpeningMangaPanelData, OpeningMangaStory, OpeningStoryOutcome } from './openingMangaManifest'
 import { OPENING_MANGA_STORY } from './openingMangaManifest'
-import { startHomeMusic } from '../../audio/music'
+import { startAdventureMusic } from '../../audio/music'
 import { playCutsceneJingle, preloadCutsceneJingle } from '../../audio/soundEffects'
 import leafParticleUrl from '../../assets/effects/Leaf.png'
 import sparkParticleUrl from '../../assets/effects/Spark.png'
@@ -124,7 +124,7 @@ export function OpeningMangaViewer({
   }, [story.pages.length])
 
   useEffect(() => {
-    startHomeMusic()
+    startAdventureMusic()
     preloadCutsceneJingle()
   }, [])
 
@@ -157,12 +157,6 @@ export function OpeningMangaViewer({
     return () => window.clearTimeout(introTimer)
   }, [currentScene.id, pageIndex])
 
-  useEffect(() => {
-    if (!isPlaying || isLastPage || story.pages.length === 0) return
-    const timer = window.setTimeout(advance, 7000)
-    return () => window.clearTimeout(timer)
-  }, [advance, isLastPage, isPlaying, pageIndex, story.pages.length])
-
   const sceneMarkers = useMemo(() => SCENES.map((scene) => ({ ...scene, active: scene.id === currentScene.id })), [currentScene.id])
 
   return (
@@ -176,6 +170,8 @@ export function OpeningMangaViewer({
         <span className="opening-manga-particle particle-one" />
         <span className="opening-manga-particle particle-two" />
         <span className="opening-manga-particle particle-three" />
+        <span className="opening-manga-character opening-manga-character-left" />
+        <span className="opening-manga-character opening-manga-character-right" />
       </div>
       <div className="opening-manga-letterbox opening-manga-letterbox-top" aria-hidden="true" />
       <div className="opening-manga-letterbox opening-manga-letterbox-bottom" aria-hidden="true" />
@@ -208,7 +204,7 @@ export function OpeningMangaViewer({
       <section className="opening-manga-scene-copy" aria-live="polite">
         <span className="opening-manga-scene-eyebrow">{currentScene.eyebrow}</span>
         <h2>{currentScene.title}</h2>
-        <p>Scene {String(pageIndex + 1).padStart(2, '0')} <span aria-hidden="true">·</span> {isPlaying ? 'Playing' : 'Paused'}</p>
+        <p>Shot {String(pageIndex + 1).padStart(2, '0')} <span aria-hidden="true">·</span> {isPlaying ? 'Ambient motion' : 'Motion paused'}</p>
       </section>
 
       <section
