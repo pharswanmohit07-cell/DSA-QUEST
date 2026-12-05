@@ -66,6 +66,7 @@ function MangaPageImage({
           className="opening-manga-art"
           src={panel.src}
           alt={panel.caption || 'Kramgram manga page ' + pageNumber}
+          decoding="async"
           onLoad={() => setImageLoaded(true)}
           onError={() => setImageFailed(true)}
         />
@@ -125,15 +126,27 @@ export function OpeningMangaViewer({
   useEffect(() => {
     startCutsceneMusic()
     preloadCutsceneJingle()
+    // Warm the browser cache for the entire opening before the player advances.
+    // Each page remains a single authoritative image; no panel is cropped or
+    // reassembled in the viewer.
+    const preloaders = story.pages
+      .flatMap((storyPage) => storyPage.panels)
+      .map((panel) => {
+        const image = new Image()
+        image.decoding = 'async'
+        image.src = panel.src
+        return image
+      })
     const previousOverflow = document.body.style.overflow
     const previousDocumentOverflow = document.documentElement.style.overflow
     document.body.style.overflow = 'hidden'
     document.documentElement.style.overflow = 'hidden'
     return () => {
+      preloaders.forEach((image) => { image.onload = null; image.onerror = null })
       document.body.style.overflow = previousOverflow
       document.documentElement.style.overflow = previousDocumentOverflow
     }
-  }, [])
+  }, [story])
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
