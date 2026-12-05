@@ -50,10 +50,11 @@ beforeEach(() => {
 describe('Knowledge Trial background music', () => {
   it('uses the Peaceful theme only while the Scroll trial is active', async () => {
     const music = await loadMusic()
-    const [home, adventure, knowledgeTrial] = FakeAudio.instances
+    const [home, adventure, knowledgeTrial, storyAmbient] = FakeAudio.instances
 
-    expect(FakeAudio.instances).toHaveLength(3)
+    expect(FakeAudio.instances).toHaveLength(4)
     expect(knowledgeTrial?.src).toBe('/audio/jingles/Peaceful.ogg')
+    expect(storyAmbient?.src).toBe('/audio/jingles/Peaceful.ogg')
 
     music.startHomeMusic()
     expect(home?.paused).toBe(false)
@@ -81,7 +82,7 @@ describe('Knowledge Trial background music', () => {
     expect(adventure?.paused).toBe(true)
     expect(adventure?.playCount).toBe(playCount)
     expect(knowledgeTrial?.paused).toBe(false)
-    expect(FakeAudio.instances).toHaveLength(3)
+    expect(FakeAudio.instances).toHaveLength(4)
   })
 
   it('keeps music muted and stops all playback', async () => {
@@ -101,18 +102,19 @@ describe('Knowledge Trial background music', () => {
 
   it('applies the configured music volume to every music track', async () => {
     const music = await loadMusic({ master: 100, music: 35 })
-    const [home, adventure, knowledgeTrial] = FakeAudio.instances
+    const [home, adventure, knowledgeTrial, storyAmbient] = FakeAudio.instances
 
     music.setMusicVolume()
 
     expect(home?.volume).toBeCloseTo(0.35)
     expect(adventure?.volume).toBeCloseTo(0.35)
     expect(knowledgeTrial?.volume).toBeCloseTo(0.35)
+    expect(storyAmbient?.volume).toBeCloseTo(0.063)
   })
 
   it('mutes every background track until all one-shot effect ducks are released', async () => {
     const music = await loadMusic({ master: 100, music: 35 })
-    const [home, adventure, knowledgeTrial] = FakeAudio.instances
+    const [home, adventure, knowledgeTrial, storyAmbient] = FakeAudio.instances
 
     music.startAdventureMusic()
     const releaseFirst = music.duckMusicForEffect()
@@ -121,6 +123,7 @@ describe('Knowledge Trial background music', () => {
     expect(home?.volume).toBe(0)
     expect(adventure?.volume).toBe(0)
     expect(knowledgeTrial?.volume).toBe(0)
+    expect(storyAmbient?.volume).toBe(0)
 
     releaseFirst()
     expect(adventure?.volume).toBe(0)
@@ -129,6 +132,7 @@ describe('Knowledge Trial background music', () => {
     expect(adventure?.volume).toBeCloseTo(0.35)
     expect(home?.volume).toBeCloseTo(0.35)
     expect(knowledgeTrial?.volume).toBeCloseTo(0.35)
+    expect(storyAmbient?.volume).toBeCloseTo(0.063)
   })
 
   it('does not restart the Peaceful track when the Scroll lifecycle effect repeats', async () => {
