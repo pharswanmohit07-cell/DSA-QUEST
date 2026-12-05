@@ -33,7 +33,7 @@ const imageUrls = [
 ]
 
 const audioUrls = [
-  '/audio/38-Intro.ogg',
+  '/audio/15-CreditTheme.ogg',
   adventureMusicUrl,
 ]
 

@@ -10,7 +10,7 @@ export { getMasterVolume } from './settingsDefaults'
 
 const HOME_VOLUME_CAP = 0.5
 const GAME_VOLUME_CAP = 0.5
-const homeMusic = new Audio('/audio/38-Intro.ogg')
+const homeMusic = new Audio('/audio/15-CreditTheme.ogg')
 const adventureMusic = new Audio(adventureMusicUrl)
 let cutsceneMusic: HTMLAudioElement | null = null
 const knowledgeTrialMusic = new Audio('/audio/jingles/Peaceful.ogg')
