@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import type { OpeningMangaPanel as OpeningMangaPanelData, OpeningMangaStory, OpeningStoryOutcome } from './openingMangaManifest'
 import { OPENING_MANGA_STORY } from './openingMangaManifest'
-import { startAdventureMusic } from '../../audio/music'
+import { startCutsceneMusic } from '../../audio/music'
 import { playCutsceneJingle, preloadCutsceneJingle } from '../../audio/soundEffects'
 import leafParticleUrl from '../../assets/effects/Leaf.png'
 import sparkParticleUrl from '../../assets/effects/Spark.png'
@@ -98,7 +98,6 @@ export function OpeningMangaViewer({
   const currentScene = sceneForPage(pageIndex)
   const isFirstPage = pageIndex === 0
   const isLastPage = story.pages.length > 0 && pageIndex === story.pages.length - 1
-  const progress = story.pages.length > 0 ? ((pageIndex + 1) / story.pages.length) * 100 : 0
   const panelOffset = story.pages.slice(0, pageIndex).reduce((total, previousPage) => total + previousPage.panels.length, 0)
   const sceneStyle: CSSProperties = {
     '--opening-manga-leaf': `url("${leafParticleUrl}")`,
@@ -124,7 +123,7 @@ export function OpeningMangaViewer({
   }, [story.pages.length])
 
   useEffect(() => {
-    startAdventureMusic()
+    startCutsceneMusic()
     preloadCutsceneJingle()
     const previousOverflow = document.body.style.overflow
     const previousDocumentOverflow = document.documentElement.style.overflow
@@ -172,11 +171,6 @@ export function OpeningMangaViewer({
       style={sceneStyle}
     >
       <div className="opening-manga-backdrop" aria-hidden="true" />
-      <div className="opening-manga-atmosphere" aria-hidden="true">
-        <span className="opening-manga-particle particle-one" />
-        <span className="opening-manga-particle particle-two" />
-        <span className="opening-manga-particle particle-three" />
-      </div>
       <div className="opening-manga-letterbox opening-manga-letterbox-top" aria-hidden="true" />
       <div className="opening-manga-letterbox opening-manga-letterbox-bottom" aria-hidden="true" />
 
@@ -210,14 +204,8 @@ export function OpeningMangaViewer({
       {errorMessage && <p className="opening-manga-error" role="alert">{errorMessage}</p>}
 
       <footer className="opening-manga-footer">
-        <div className="opening-manga-progress-track" role="progressbar" aria-label="Opening story progress" aria-valuemin={0} aria-valuemax={story.pages.length} aria-valuenow={page ? pageIndex + 1 : 0}>
-          <span className="opening-manga-progress-fill" style={{ width: progress + '%' }} />
-        </div>
         <div className="opening-manga-controls">
-          <div className="opening-manga-progress-copy">
-            <span className="opening-manga-page-number">{String(page ? pageIndex + 1 : 0).padStart(2, '0')}</span>
-            <span className="opening-manga-page-total">/ {String(story.pages.length).padStart(2, '0')}</span>
-          </div>
+          <span className="opening-manga-sr-only">Opening scene</span>
           <div className="opening-manga-navigation">
             <button type="button" className="opening-manga-motion opening-manga-sr-only" onClick={() => setIsPlaying((playing) => !playing)} aria-label={isPlaying ? 'Pause camera motion' : 'Resume camera motion'} aria-pressed={!isPlaying}>
               {isPlaying ? 'Pause motion' : 'Resume motion'}
