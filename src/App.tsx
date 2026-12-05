@@ -6,7 +6,7 @@ import { AuthModal } from './game/account/AuthModal'
 import { readStoredSession, restoreOAuthSessionFromUrl, restoreSession, signOut } from './game/account/auth'
 import { AccountActionsProvider } from './game/account/AccountActionsContext'
 import { OpeningMangaViewer } from './game/story/OpeningMangaViewer'
-import { OPENING_MANGA_STORY, OPENING_STORY_VERSION } from './game/story/openingMangaManifest'
+import { OPENING_STORY_VERSION } from './game/story/openingMangaManifest'
 import { getOpeningMangaDestination, isOpeningMangaPreviewRequested } from './game/story/openingMangaFlow'
 import './App.css'
 import './mobileResponsive.css'
@@ -66,21 +66,6 @@ function App() {
     window.addEventListener('dsaq:player-name-changed', handlePlayerNameChanged)
     return () => window.removeEventListener('dsaq:player-name-changed', handlePlayerNameChanged)
   }, [guestMode])
-
-  useEffect(() => {
-    // Warm the opening artwork while the home/auth screen is visible.
-    const preloaders = OPENING_MANGA_STORY.pages
-      .flatMap((page) => page.panels)
-      .map((panel) => {
-        const image = new Image()
-        image.decoding = 'async'
-        image.src = panel.src
-        return image
-      })
-    return () => {
-      preloaders.forEach((image) => { image.onload = null; image.onerror = null })
-    }
-  }, [])
 
   const [screen, setScreen] = useState<AppScreen>(() => previewRequested ? 'opening-story-preview' : 'home')
 

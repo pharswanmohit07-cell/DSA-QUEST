@@ -35,6 +35,19 @@ function sceneForPage(index: number) {
   return SCENES.find((scene) => index >= scene.range[0] && index <= scene.range[1]) ?? SCENES[0]
 }
 
+function optimizedImageSrc(src: string) {
+  return src.endsWith('.jpg') ? src.replace(/\.jpg$/i, '.webp') : src
+}
+
+function preloadPanels(panels: readonly OpeningMangaPanelData[]) {
+  return panels.map((panel) => {
+    const image = new Image()
+    image.decoding = 'async'
+    image.src = optimizedImageSrc(panel.src)
+    return image
+  })
+}
+
 function MangaPageImage({
   panel,
   pageNumber,
@@ -62,14 +75,18 @@ function MangaPageImage({
           <span>{usePlaceholder ? 'Development placeholder — not final artwork' : 'Artwork unavailable'}</span>
         </div>
       ) : (
-        <img
-          className="opening-manga-art"
-          src={panel.src}
-          alt={panel.caption || 'Kramgram manga page ' + pageNumber}
-          decoding="async"
-          onLoad={() => setImageLoaded(true)}
-          onError={() => setImageFailed(true)}
-        />
+        <picture className="opening-manga-art-picture">
+          {panel.src.endsWith('.jpg') && <source type="image/webp" srcSet={optimizedImageSrc(panel.src)} />}
+          <img
+            className="opening-manga-art"
+            src={panel.src}
+            alt={panel.caption || 'Kramgram manga page ' + pageNumber}
+            decoding="async"
+            loading="eager"
+            onLoad={() => setImageLoaded(true)}
+            onError={() => setImageFailed(true)}
+          />
+        </picture>
       )}
       {!usePlaceholder && !imageFailed && !imageLoaded && <div className="opening-manga-loading" role="status">Loading scene…</div>}
       {hasCopy && (
@@ -126,17 +143,9 @@ export function OpeningMangaViewer({
   useEffect(() => {
     startCutsceneMusic()
     preloadCutsceneJingle()
-    // Warm the browser cache for the entire opening before the player advances.
-    // Each page remains a single authoritative image; no panel is cropped or
-    // reassembled in the viewer.
-    const preloaders = story.pages
-      .flatMap((storyPage) => storyPage.panels)
-      .map((panel) => {
-        const image = new Image()
-        image.decoding = 'async'
-        image.src = panel.src
-        return image
-      })
+    // Keep initial loading light: fetch the current shot and only the next two
+    // pages up front. Further pages are warmed as the player advances.
+    const preloaders = preloadPanels(story.pages.slice(0, 3).flatMap((storyPage) => storyPage.panels))
     const previousOverflow = document.body.style.overflow
     const previousDocumentOverflow = document.documentElement.style.overflow
     document.body.style.overflow = 'hidden'
@@ -147,6 +156,14 @@ export function OpeningMangaViewer({
       document.documentElement.style.overflow = previousDocumentOverflow
     }
   }, [story])
+
+  useEffect(() => {
+    const nextPages = story.pages.slice(pageIndex + 1, pageIndex + 3)
+    const preloaders = preloadPanels(nextPages.flatMap((storyPage) => storyPage.panels))
+    return () => {
+      preloaders.forEach((image) => { image.onload = null; image.onerror = null })
+    }
+  }, [pageIndex, story])
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
