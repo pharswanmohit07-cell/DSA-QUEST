@@ -53,18 +53,24 @@ function MangaPageImage({
   pageNumber,
   usePlaceholder,
   sceneTone,
+  frameRef,
+  onArtworkReady,
+  onFrameScroll,
 }: {
   panel: OpeningMangaPanelData
   pageNumber: number
   usePlaceholder: boolean
   sceneTone: Scene['tone']
+  frameRef?: (element: HTMLElement | null) => void
+  onArtworkReady?: () => void
+  onFrameScroll?: () => void
 }) {
   const [imageFailed, setImageFailed] = useState(false)
   const [imageLoaded, setImageLoaded] = useState(false)
   const hasCopy = Boolean(panel.narration || panel.dialogue || panel.caption)
 
   return (
-    <figure className={'opening-manga-frame opening-manga-panel tone-' + sceneTone} data-page-id={panel.id} data-page-number={pageNumber}>
+    <figure ref={frameRef} onScroll={onFrameScroll} className={'opening-manga-frame opening-manga-panel tone-' + sceneTone} data-page-id={panel.id} data-page-number={pageNumber}>
       {usePlaceholder || imageFailed ? (
         <div
           className={'opening-manga-art-fallback' + (usePlaceholder ? ' is-development-placeholder' : '')}
@@ -83,8 +89,8 @@ function MangaPageImage({
             alt={panel.caption || 'Kramgram manga page ' + pageNumber}
             decoding="async"
             loading="eager"
-            onLoad={() => setImageLoaded(true)}
-            onError={() => setImageFailed(true)}
+            onLoad={() => { setImageLoaded(true); onArtworkReady?.() }}
+            onError={() => { setImageFailed(true); onArtworkReady?.() }}
           />
         </picture>
       )}
@@ -109,9 +115,11 @@ export function OpeningMangaViewer({
   const [pageIndex, setPageIndex] = useState(0)
   const [isPlaying, setIsPlaying] = useState(true)
   const [sceneIntro, setSceneIntro] = useState(true)
+  const [pageRead, setPageRead] = useState(true)
   const exitingRef = useRef(false)
   const exitPendingRef = useRef(false)
   const previousSceneRef = useRef('')
+  const pageFrameRef = useRef<HTMLElement | null>(null)
   const page = story.pages[pageIndex]
   const currentScene = sceneForPage(pageIndex)
   const isFirstPage = pageIndex === 0
@@ -140,6 +148,14 @@ export function OpeningMangaViewer({
     setIsPlaying(false)
   }, [story.pages.length])
 
+  const syncPageRead = useCallback(() => {
+    const frame = pageFrameRef.current
+    if (!frame) return
+    const hasScrollablePage = frame.scrollHeight > frame.clientHeight + 8
+    const reachedBottom = frame.scrollTop + frame.clientHeight >= frame.scrollHeight - 12
+    setPageRead(!hasScrollablePage || reachedBottom)
+  }, [])
+
   useEffect(() => {
     startCutsceneMusic()
     preloadCutsceneJingle()
@@ -164,6 +180,13 @@ export function OpeningMangaViewer({
       preloaders.forEach((image) => { image.onload = null; image.onerror = null })
     }
   }, [pageIndex, story])
+
+  useEffect(() => {
+    const frame = pageFrameRef.current
+    if (frame) frame.scrollTop = 0
+    const measure = window.requestAnimationFrame(syncPageRead)
+    return () => window.cancelAnimationFrame(measure)
+  }, [pageIndex, syncPageRead, usePlaceholders])
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -226,6 +249,9 @@ export function OpeningMangaViewer({
                 pageNumber={panelOffset + index + 1}
                 usePlaceholder={usePlaceholders}
                 sceneTone={currentScene.tone}
+                frameRef={index === 0 ? (element) => { pageFrameRef.current = element } : undefined}
+                onArtworkReady={index === 0 ? syncPageRead : undefined}
+                onFrameScroll={index === 0 ? syncPageRead : undefined}
               />
             ))
           : <p className="opening-manga-empty">No story pages are configured yet.</p>}
@@ -241,7 +267,7 @@ export function OpeningMangaViewer({
               {isPlaying ? 'Pause motion' : 'Resume motion'}
             </button>
             <button type="button" onClick={() => moveToPage(pageIndex - 1)} disabled={isFirstPage || story.pages.length === 0} aria-label="Previous page">‹ Previous</button>
-            <button type="button" className="opening-manga-next" onClick={advance} disabled={story.pages.length === 0} aria-label={isLastPage ? 'Next page and enter village' : 'Next page'}>
+            <button type="button" className="opening-manga-next" onClick={advance} disabled={story.pages.length === 0 || !pageRead} hidden={!pageRead} aria-label={isLastPage ? 'Next page and enter village' : 'Next page'}>
               {isLastPage ? 'Enter village' : 'Next page'}
             </button>
           </div>
