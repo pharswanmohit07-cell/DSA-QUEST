@@ -20,7 +20,9 @@ const GameWorld = lazy(async () => {
 })
 
 function App() {
-  const openingStoryReady = import.meta.env.VITE_OPENING_MANGA_READY === 'true'
+  // The approved 21-page artwork ships with the app; only an explicit false
+  // value disables it for a staged rollback or emergency asset issue.
+  const openingStoryReady = import.meta.env.VITE_OPENING_MANGA_READY !== 'false'
   const previewRequested = isOpeningMangaPreviewRequested(import.meta.env.DEV, window.location.search)
   const [authenticated, setAuthenticated] = useState(false)
   const [guestMode, setGuestMode] = useState(false)
