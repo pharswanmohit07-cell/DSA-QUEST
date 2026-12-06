@@ -45,6 +45,7 @@ afterEach(() => {
   host = undefined
   QuestManager.closeChallenge()
   localStorage.clear()
+  vi.unstubAllEnvs()
 })
 
 describe('Elder implementation challenge UI', () => {
@@ -69,5 +70,24 @@ describe('Elder implementation challenge UI', () => {
     click(container, '[data-testid=challenge-close]')
     expect(onClose).toHaveBeenCalledTimes(1)
     expect(QuestManager.isChallengeOpen).toBe(false)
+  })
+
+  it('runs the preview sort solution through the normal evaluator and leaves Continue manual', () => {
+    vi.stubEnv('VITE_ENABLE_PREVIEW_TEST_TOOLS', 'true')
+    const onSolved = vi.fn()
+    const onClose = vi.fn()
+    QuestManager.openChallenge('array-sorting')
+    const container = mount(<ChallengeModal onSolved={onSolved} onClose={onClose} />)
+
+    expect(container.querySelector('[data-testid="preview-quiz-skip"]')?.textContent)
+      .toBe('TEST — Skip Step')
+    click(container, '[data-testid="preview-quiz-skip"]')
+
+    expect(container.querySelector('[data-testid="challenge-success"]')).not.toBeNull()
+    expect(container.querySelector('[data-testid="preview-quiz-skip"]')).toBeNull()
+    expect(container.querySelector('[data-testid="challenge-close"]')?.textContent).toBe('Continue')
+    expect(onSolved).toHaveBeenCalledOnce()
+    expect(onClose).not.toHaveBeenCalled()
+    expect(QuestManager.getSnapshot().lastResult?.passed).toBe(true)
   })
 })

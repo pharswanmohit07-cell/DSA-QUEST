@@ -1,6 +1,6 @@
 import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ArrayLesson } from './ArrayLesson'
 import { challengeStore, registerChallengeSceneBridge } from './challengeStore'
 
@@ -40,6 +40,7 @@ beforeEach(() => {
   unregisterBridge = undefined
   challengeStore.closeChallenge(false)
   localStorage.clear()
+  vi.unstubAllEnvs()
 })
 
 afterEach(() => {
@@ -111,6 +112,25 @@ describe('Elder ArrayLesson panel lifecycle', () => {
     ])
     unregisterBridge?.()
     unregisterBridge = undefined
+  })
+
+  it('advances one lesson panel per TEST click and keeps the normal completion action', () => {
+    vi.stubEnv('VITE_ENABLE_PREVIEW_TEST_TOOLS', 'true')
+    const container = mount(<ArrayLesson />)
+    act(() => challengeStore.openArrayLesson())
+
+    for (let panel = 1; panel < 6; panel += 1) {
+      expect(container.querySelector('[data-testid="preview-quiz-skip"]')?.textContent)
+        .toBe('TEST — Skip Step')
+      click(container, '[data-testid="preview-quiz-skip"]')
+      expect(container.querySelector('.lesson-progress')?.textContent).toBe(`${panel + 1} / 6`)
+    }
+
+    expect(container.querySelector('h2')?.textContent).toBe('Recap')
+    expect(container.querySelector('[data-testid="lesson-complete"]')).not.toBeNull()
+    click(container, '[data-testid="preview-quiz-skip"]')
+    expect(challengeStore.getSnapshot().activeChallenge).toBeNull()
+    expect(container.querySelector('[data-testid="lesson-complete"]')).toBeNull()
   })
 
 })

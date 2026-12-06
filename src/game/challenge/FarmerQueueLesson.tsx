@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CampaignChallengeFrame } from './CampaignChallengeFrame'
+import { CampaignChallengeFrame, PreviewQuizSkipButton } from './CampaignChallengeFrame'
 import { challengeStore, useChallengeState } from './challengeStore'
 import './samuraiStackChallenge.css'
 import './farmerQueueChallenge.css'
@@ -43,6 +43,7 @@ export function FarmerQueueLesson() {
 
   const inPractice = challenge.queueLessonPageIndex >= LESSON_PAGES.length
   const page = LESSON_PAGES[challenge.queueLessonPageIndex] ?? LESSON_PAGES[0]
+  const advanceLesson = () => challengeStore.advanceFarmerQueueLesson()
 
   const performPracticeAction = () => {
     if (practiceStep === 0) {
@@ -99,14 +100,17 @@ export function FarmerQueueLesson() {
               <p className="farmer-queue-practice-feedback" role="status" data-testid="farmer-queue-practice-feedback">{practiceFeedback}</p>
             </section>
             {practiceStep < 3 ? (
-              <button
-                type="button"
-                className="array-challenge-primary"
-                data-testid="farmer-queue-practice-action"
-                onClick={performPracticeAction}
-              >
-                {['Enqueue parcel 12', 'Enqueue parcel 24', 'Dequeue the FRONT'][practiceStep]}
-              </button>
+              <>
+                <button
+                  type="button"
+                  className="array-challenge-primary"
+                  data-testid="farmer-queue-practice-action"
+                  onClick={performPracticeAction}
+                >
+                  {['Enqueue parcel 12', 'Enqueue parcel 24', 'Dequeue the FRONT'][practiceStep]}
+                </button>
+                <PreviewQuizSkipButton label="Step" onSkip={performPracticeAction} />
+              </>
             ) : (
               <div className="farmer-queue-practice-complete" data-testid="farmer-queue-practice-complete">
                 <strong>FIFO understood!</strong>
@@ -131,6 +135,7 @@ export function FarmerQueueLesson() {
                 <span>{page.detail}</span>
               </div>
             </section>
+            <PreviewQuizSkipButton label="Step" onSkip={advanceLesson} />
             <div className="samurai-stack-lesson-footer">
               <div
                 className="samurai-stack-page-dots"
@@ -144,7 +149,7 @@ export function FarmerQueueLesson() {
                 type="button"
                 className="array-challenge-primary"
                 data-testid="farmer-queue-lesson-next"
-                onClick={() => challengeStore.advanceFarmerQueueLesson()}
+                onClick={advanceLesson}
               >
                 {challenge.queueLessonPageIndex + 1 === LESSON_PAGES.length ? 'Start guided practice' : 'Next lesson'}
               </button>

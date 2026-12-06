@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { challengeStore, useChallengeState } from './challengeStore'
+import { PreviewQuizSkipButton } from './CampaignChallengeFrame'
 import './arrayLesson.css'
 
 /** A guided, beginner-first introduction to the array ideas used in practice. */
@@ -135,6 +136,11 @@ function ArrayLessonSession() {
   const [panelIndex, setPanelIndex] = useState(0)
   const panel = LESSON_PANELS[panelIndex]
   const isLastPanel = panelIndex === LESSON_PANELS.length - 1
+  const completeLesson = () => {
+    challengeStore.completeArrayLesson()
+    challengeStore.closeChallenge(true)
+  }
+  const advancePanel = () => setPanelIndex((current) => Math.min(LESSON_PANELS.length - 1, current + 1))
 
   return (
     <div className="lesson-overlay" data-testid="lesson-overlay" role="dialog" aria-modal="true" aria-label="Old Man's beginner array lesson">
@@ -156,6 +162,11 @@ function ArrayLessonSession() {
           <p>{panel.example}</p>
         </aside>
 
+        <PreviewQuizSkipButton
+          label="Step"
+          onSkip={isLastPanel ? completeLesson : advancePanel}
+        />
+
         <footer className="lesson-footer">
           <button
             type="button"
@@ -171,10 +182,7 @@ function ArrayLessonSession() {
               type="button"
               className="lesson-nav is-primary"
               data-testid="lesson-complete"
-              onClick={() => {
-                challengeStore.completeArrayLesson()
-                challengeStore.closeChallenge(true)
-              }}
+              onClick={completeLesson}
             >
               I understand — begin practice
             </button>
@@ -183,7 +191,7 @@ function ArrayLessonSession() {
               type="button"
               className="lesson-nav is-primary"
               data-testid="lesson-next"
-              onClick={() => setPanelIndex((current) => Math.min(LESSON_PANELS.length - 1, current + 1))}
+              onClick={advancePanel}
             >
               Next
             </button>

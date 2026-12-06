@@ -101,6 +101,8 @@ describe('preview-only quiz question bypass', () => {
     const first = challengeStore.getSnapshot().quizQuestions[0]!
     const second = challengeStore.getSnapshot().quizQuestions[1]!
 
+    expect(container.querySelector('[data-testid="preview-quiz-skip"]')?.textContent)
+      .toBe('TEST — Skip Question')
     click(container, '[data-testid="preview-quiz-skip"]')
 
     expect(challengeStore.getSnapshot().correctAnswers).toBe(1)
@@ -131,5 +133,36 @@ describe('preview-only quiz question bypass', () => {
     expect(container.querySelector('[data-testid="quiz-passed"]')).not.toBeNull()
     click(container, '[data-testid="practice-continue"]')
     expect(resumeCalls).toEqual([{ challengeId: 'array-quiz', completedSuccessfully: true }])
+  })
+
+  it('ignores the second click of a double-click instead of counting another question', () => {
+    vi.stubEnv('VITE_ENABLE_PREVIEW_TEST_TOOLS', 'true')
+    challengeStore.openChallenge('array-quiz', [])
+    const container = mount(<QuizChallenge />)
+    const control = container.querySelector<HTMLButtonElement>('[data-testid="preview-quiz-skip"]')
+    if (!control) throw new Error('Preview question control was not rendered')
+
+    act(() => {
+      control.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
+      control.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 2 }))
+    })
+
+    expect(challengeStore.getSnapshot().correctAnswers).toBe(1)
+    expect(challengeStore.getSnapshot().currentQuestionIndex).toBe(1)
+    expect(challengeStore.getSnapshot().quizStatus).toBe('in-progress')
+  })
+
+  it('removes the question control before the normal quiz result handoff', () => {
+    vi.stubEnv('VITE_ENABLE_PREVIEW_TEST_TOOLS', 'true')
+    challengeStore.openChallenge('array-quiz', [])
+    const container = mount(<QuizChallenge />)
+
+    while (challengeStore.getSnapshot().quizStatus === 'in-progress') {
+      click(container, '[data-testid="preview-quiz-skip"]')
+    }
+
+    expect(container.querySelector('[data-testid="quiz-passed"]')).not.toBeNull()
+    expect(container.querySelector('[data-testid="preview-quiz-skip"]')).toBeNull()
+    expect(container.querySelector('[data-testid="practice-continue"]')).not.toBeNull()
   })
 })

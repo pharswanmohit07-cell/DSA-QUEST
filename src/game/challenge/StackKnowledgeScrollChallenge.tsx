@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { CampaignChallengeFrame } from './CampaignChallengeFrame'
+import { CampaignChallengeFrame, PreviewQuizSkipButton } from './CampaignChallengeFrame'
 import { challengeStore, useChallengeState } from './challengeStore'
 import {
   advanceStackScrollRescueRound,
+  getNextStackScrollRescueMove,
   applyStackScrollRescueMove,
   createStackScrollRescueState,
   retryStackScrollRescueRound,
@@ -20,6 +21,7 @@ export function StackKnowledgeScrollChallenge() {
 
   if (challenge.activeChallenge !== 'stack-knowledge-scroll') return null
 
+  const nextPreviewMove = getNextStackScrollRescueMove(game)
   const chooseTower = (tower: StackTowerId) => {
     if (game.completed || game.roundComplete || game.failed) return
     if (selectedTower === null) {
@@ -34,6 +36,11 @@ export function StackKnowledgeScrollChallenge() {
   const claim = () => {
     challengeStore.markKnowledgeScrollTrialComplete()
     challengeStore.closeChallenge(true)
+  }
+  const skipNextMove = () => {
+    if (!nextPreviewMove) return
+    setGame((current) => applyStackScrollRescueMove(current, nextPreviewMove))
+    setSelectedTower(null)
   }
 
   return (
@@ -120,6 +127,10 @@ export function StackKnowledgeScrollChallenge() {
               : 'Select a source tower to begin a move.'}
             {game.feedback && <p className={game.feedback.isError ? 'is-error' : 'is-success'}>{game.feedback.message}</p>}
           </div>
+
+          {!game.roundComplete && !game.failed && nextPreviewMove && (
+            <PreviewQuizSkipButton label="Step" onSkip={skipNextMove} />
+          )}
 
           {game.roundComplete && !game.completed && (
             <section className="knowledge-scroll-success" data-testid="stack-scroll-round-complete">

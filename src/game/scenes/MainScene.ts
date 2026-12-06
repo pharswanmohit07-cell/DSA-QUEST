@@ -43,7 +43,7 @@ import { getPlayerProfile } from '../stats/playerStats'
 import { NameTag, NAME_TAG_STYLE, NPC_TAG_SHOW_DISTANCE, NPC_TAG_HIDE_DISTANCE, NPC_TAG_FADE_MS } from '../playerNameTag'
 import { challengeStore, registerChallengeSceneBridge } from '../challenge/challengeStore'
 import { startAdventureMusic } from '../../audio/music'
-import { playCutsceneJingle, playScrollPickupCue, preloadCutsceneJingle } from '../../audio/soundEffects'
+import { playCutsceneJingle, playScrollPickupCue, preloadCutsceneJingle, stopSoundEffects } from '../../audio/soundEffects'
 import { getCampaignRevealTimeline } from './campaignRevealTimeline'
 import type { ChallengeId, GuardianCampaignTopicId } from '../challenge/challengeTypes'
 import { getRandomArrayStackTarget } from '../challenge/arrayStackTargets'
@@ -462,6 +462,7 @@ export class MainScene extends Phaser.Scene {
       window.addEventListener('dsaq:player-name-changed', this.handlePlayerNameChanged)
       window.addEventListener('dsaq:character-changed', this.handleCharacterChanged)
       this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+        stopSoundEffects()
         // If React unmounts while the code challenge is open, do not leave a
         // stale QuestManager modal to reappear when the game is mounted again.
         if (QuestManager.isChallengeOpen) QuestManager.closeChallenge()

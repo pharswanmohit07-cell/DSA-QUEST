@@ -3,6 +3,7 @@ import {
   advanceStackScrollRescueRound,
   applyStackScrollRescueMove,
   createStackScrollRescueState,
+  getNextStackScrollRescueMove,
   retryStackScrollRescueRound,
   STACK_SCROLL_ROUNDS,
   type StackScrollRescueState,
@@ -20,10 +21,24 @@ describe('Stack Knowledge Scroll rescue', () => {
   it('starts with three towers, three scrolls and the first move budget', () => {
     const state = createStackScrollRescueState()
     expect(state.towers).toEqual({ A: [3, 2, 1], B: [], C: [] })
+    expect(getNextStackScrollRescueMove(state)).not.toBeNull()
     expect(state.roundIndex).toBe(0)
     expect(state.moveBudget).toBe(9)
     expect(state.moveCount).toBe(0)
     expect(state.completed).toBe(false)
+  })
+
+  it('finds a legal next move until the current round is solved', () => {
+    let state = createStackScrollRescueState()
+    while (!state.roundComplete) {
+      const move = getNextStackScrollRescueMove(state)
+      expect(move).not.toBeNull()
+      state = applyStackScrollRescueMove(state, move!)
+      expect(state.invalidActions).toBe(0)
+    }
+
+    expect(state.towers.C).toEqual([3, 2, 1])
+    expect(state.moveCount).toBe(7)
   })
 
   it('allows top-only movement and rejects moving a larger scroll onto a smaller one', () => {

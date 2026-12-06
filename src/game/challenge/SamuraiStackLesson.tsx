@@ -1,5 +1,5 @@
 import { challengeStore, useChallengeState } from './challengeStore'
-import { CampaignChallengeFrame } from './CampaignChallengeFrame'
+import { CampaignChallengeFrame, PreviewQuizSkipButton } from './CampaignChallengeFrame'
 import './samuraiStackChallenge.css'
 
 const LESSON_PAGES = [
@@ -32,6 +32,7 @@ export function SamuraiStackLesson() {
 
   const page = LESSON_PAGES[challenge.stackLessonPageIndex] ?? LESSON_PAGES[0]
   const isLastPage = challenge.stackLessonPageIndex === LESSON_PAGES.length - 1
+  const advanceLesson = () => challengeStore.advanceSamuraiStackLesson()
 
   return (
     <CampaignChallengeFrame
@@ -51,7 +52,8 @@ export function SamuraiStackLesson() {
               <span key={lessonPage.title} className={index <= challenge.stackLessonPageIndex ? 'is-active' : ''} />
             ))}
           </div>
-          <button type="button" className="array-challenge-primary" data-testid="samurai-stack-lesson-next" onClick={() => challengeStore.advanceSamuraiStackLesson()}>
+          <PreviewQuizSkipButton label="Step" onSkip={advanceLesson} />
+          <button type="button" className="array-challenge-primary" data-testid="samurai-stack-lesson-next" onClick={advanceLesson}>
             {isLastPage ? 'Begin the stack quiz' : 'Next lesson'}
           </button>
         </>

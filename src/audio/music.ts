@@ -22,7 +22,6 @@ for (const audio of [homeMusic, adventureMusic, knowledgeTrialMusic]) {
 }
 
 let fadeTimer: number | null = null
-let adventureStartTimer: number | null = null
 let musicEnabled = true
 let activeTrack: 'home' | 'adventure' | 'cutscene' | 'knowledge-trial' | null = null
 let oneShotEffectDucked = false
@@ -45,13 +44,6 @@ function stopFade() {
   if (fadeTimer !== null) {
     window.clearInterval(fadeTimer)
     fadeTimer = null
-  }
-}
-
-function stopAdventureStart() {
-  if (adventureStartTimer !== null) {
-    window.clearTimeout(adventureStartTimer)
-    adventureStartTimer = null
   }
 }
 
@@ -124,7 +116,6 @@ export function startHomeMusic() {
   if (!musicEnabled) return
   activeTrack = 'home'
   stopFade()
-  stopAdventureStart()
   pauseAndReset(adventureMusic)
   if (cutsceneMusic) pauseAndReset(cutsceneMusic)
   pauseAndReset(knowledgeTrialMusic)
@@ -140,7 +131,6 @@ export function muteHomeMusic() {
   musicEnabled = false
   activeTrack = null
   stopFade()
-  stopAdventureStart()
   pauseAndReset(homeMusic)
   pauseAndReset(adventureMusic)
   if (cutsceneMusic) pauseAndReset(cutsceneMusic)
@@ -183,7 +173,6 @@ export function setMasterVolume(volume: number) {
 export function stopAllMusic() {
   activeTrack = null
   stopFade()
-  stopAdventureStart()
   pauseAndReset(homeMusic)
   pauseAndReset(adventureMusic)
   if (cutsceneMusic) pauseAndReset(cutsceneMusic)
@@ -194,7 +183,6 @@ export function startAdventureMusic() {
   if (!musicEnabled) return
   if (activeTrack === 'adventure' && !adventureMusic.paused) return
   stopFade()
-  stopAdventureStart()
   pauseAndReset(homeMusic)
   if (cutsceneMusic) pauseAndReset(cutsceneMusic)
   pauseAndReset(knowledgeTrialMusic)
@@ -212,7 +200,6 @@ export function startCutsceneMusic() {
   }
   if (activeTrack === 'cutscene' && !cutsceneMusic.paused) return
   stopFade()
-  stopAdventureStart()
   activeTrack = 'cutscene'
   pauseAndReset(homeMusic)
   pauseAndReset(adventureMusic)
@@ -229,7 +216,6 @@ export function startKnowledgeTrialMusic() {
   if (activeTrack === 'knowledge-trial' && !knowledgeTrialMusic.paused) return
 
   stopFade()
-  stopAdventureStart()
   activeTrack = 'knowledge-trial'
   pauseAndReset(homeMusic)
   pauseAndReset(adventureMusic)
@@ -249,30 +235,32 @@ export function transitionToAdventure(onComplete: () => void) {
 
   activeTrack = 'adventure'
   stopFade()
-  stopAdventureStart()
 
-  pauseAndReset(homeMusic)
   if (cutsceneMusic) pauseAndReset(cutsceneMusic)
   pauseAndReset(knowledgeTrialMusic)
+  const homeStartVolume = homeMusic.paused ? 0 : homeMusic.volume
   adventureMusic.pause()
   adventureMusic.currentTime = 0
   adventureMusic.loop = true
-  adventureMusic.volume = 0
+  adventureMusic.volume = homeStartVolume > 0 ? 0 : audibleMusicVolume(gameVolume())
 
-  adventureStartTimer = window.setTimeout(() => {
-    adventureStartTimer = null
-    if (!musicEnabled) return
+  const targetVolume = gameVolume()
+  tryPlay(adventureMusic)
+  if (homeStartVolume <= 0) {
+    pauseAndReset(homeMusic)
+    onComplete()
+    return
+  }
 
-    const targetVolume = gameVolume()
-    tryPlay(adventureMusic)
-    const startedAt = performance.now()
-    fadeTimer = window.setInterval(() => {
-      const progress = Math.min(1, (performance.now() - startedAt) / 300)
-      adventureMusic.volume = audibleMusicVolume(targetVolume * progress)
-      if (progress >= 1) {
-        stopFade()
-        onComplete()
-      }
-    }, 16)
-  }, 300)
+  const startedAt = performance.now()
+  fadeTimer = window.setInterval(() => {
+    const progress = Math.min(1, (performance.now() - startedAt) / 300)
+    adventureMusic.volume = audibleMusicVolume(targetVolume * progress)
+    homeMusic.volume = audibleMusicVolume(homeStartVolume * (1 - progress))
+    if (progress >= 1) {
+      stopFade()
+      pauseAndReset(homeMusic)
+      onComplete()
+    }
+  }, 16)
 }

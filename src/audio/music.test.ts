@@ -155,4 +155,31 @@ describe('Knowledge Trial background music', () => {
     expect(cutscene?.paused).toBe(false)
     expect(FakeAudio.instances.filter((audio) => !audio.paused)).toEqual([cutscene])
   })
+
+  it('crossfades into Adventure immediately and leaves only it playing', async () => {
+    vi.useFakeTimers()
+    try {
+      const music = await loadMusic()
+      const [home, adventure] = FakeAudio.instances
+      const onComplete = vi.fn()
+
+      music.startHomeMusic()
+      music.transitionToAdventure(onComplete)
+
+      expect(home?.paused).toBe(false)
+      expect(adventure?.paused).toBe(false)
+      expect(adventure?.volume).toBe(0)
+      expect(onComplete).not.toHaveBeenCalled()
+
+      vi.advanceTimersByTime(320)
+
+      expect(home?.paused).toBe(true)
+      expect(home?.currentTime).toBe(0)
+      expect(adventure?.paused).toBe(false)
+      expect(adventure?.volume).toBeCloseTo(0.35)
+      expect(onComplete).toHaveBeenCalledOnce()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

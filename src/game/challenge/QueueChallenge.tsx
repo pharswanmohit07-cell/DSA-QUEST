@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CampaignChallengeFrame } from './CampaignChallengeFrame'
+import { CampaignChallengeFrame, PreviewQuizSkipButton } from './CampaignChallengeFrame'
 import { challengeStore, useChallengeState } from './challengeStore'
 import { QUEUE_SUPPLY_STEPS } from './queueChallenge'
 import './arrayChallenge.css'
@@ -26,6 +26,10 @@ export function QueueChallenge() {
 
   const execute = (type: 'dequeue' | 'front' | 'rear') => {
     challengeStore.executeQueueOp({ type })
+  }
+  const skipNextOperation = () => {
+    const expected = QUEUE_SUPPLY_STEPS[challenge.queueStepIndex]
+    if (expected) challengeStore.executeQueueOp(expected.operation)
   }
 
   const frontValue = challenge.currentQueue[0]
@@ -148,6 +152,9 @@ export function QueueChallenge() {
             >
               Dequeue
             </button>
+            {!challenge.isComplete && (
+              <PreviewQuizSkipButton label="Step" onSkip={skipNextOperation} />
+            )}
           </section>
         </div>
 
