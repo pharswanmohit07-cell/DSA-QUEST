@@ -26,7 +26,6 @@ function App() {
   const previewRequested = isOpeningMangaPreviewRequested(import.meta.env.DEV, window.location.search)
   const [authenticated, setAuthenticated] = useState(false)
   const [guestMode, setGuestMode] = useState(false)
-  const [checkingSession, setCheckingSession] = useState(true)
   const [isLoggingOut, setIsLoggingOut] = useState(false)
   const [authModalOpen, setAuthModalOpen] = useState(false)
   const [newAdventureError, setNewAdventureError] = useState('')
@@ -50,8 +49,6 @@ function App() {
       } catch (error) {
         console.error('[DSA Quest] Authentication callback failed.', error)
         if (active) setAuthenticated(false)
-      } finally {
-        if (active) setCheckingSession(false)
       }
     })()
     return () => { active = false }
@@ -137,7 +134,6 @@ function App() {
 
   const storedSession = readStoredSession()
   const isAdmin = String(storedSession?.user.email ?? '').toLowerCase() === 'admin@dsaquest.com'
-  const guestId = (() => { try { let id = localStorage.getItem('dsa-quest-guest-id'); if (!id) { id = `GUEST-${Math.random().toString(36).slice(2, 7).toUpperCase()}`; localStorage.setItem('dsa-quest-guest-id', id) } return id } catch { return 'GUEST-PLAYER' } })()
   const displayName = guestMode ? 'Hero' : isAdmin ? 'ADMIN' : accountNameOverride || String(storedSession?.user.user_metadata?.display_name ?? storedSession?.user.email?.split('@')[0] ?? 'Adventurer')
   const logout = useCallback(async () => {
     if (isLoggingOut) return
@@ -184,22 +180,6 @@ function App() {
           </GameLoadingOverlay>
         </main>
 
-  if (!authenticated) {
-    return (
-      <div className="dq-auth-scene">
-        <div className="dq-auth-world-preview" aria-hidden="true">
-          <HomeScreen
-            onStartGame={() => true}
-            onContinueGame={() => undefined}
-            displayName={guestId}
-          />
-        </div>
-        {!checkingSession && <AuthModal onClose={() => { setGuestMode(false); setAuthenticated(true); if (previewRequested) setScreen('opening-story-preview') }} onGuest={() => { setGuestMode(true); setScreen(previewRequested ? 'opening-story-preview' : 'home'); setAuthenticated(true) }} />}
-        {checkingSession && <div className="dq-auth-loading" aria-label="Checking sign-in status" />}
-      </div>
-    )
-  }
-
   // Render exactly one screen at a time. The menu has its own village artwork;
   // mounting GameWorld behind it creates a second, overlapping gameplay scene.
   return (
@@ -207,7 +187,7 @@ function App() {
       <div key={screen} className={`app-screen-transition app-screen-transition-${screen}`}>
         {content}
       </div>
-      {authModalOpen && <AuthModal onClose={() => { setAuthModalOpen(false); setGuestMode(false); setAuthenticated(Boolean(readStoredSession())) }} onGuest={() => setAuthModalOpen(false)} />}
+      {authModalOpen && <AuthModal onClose={() => { setAuthModalOpen(false); setGuestMode(false); setAuthenticated(Boolean(readStoredSession())) }} />}
     </AccountActionsProvider>
   )
 }

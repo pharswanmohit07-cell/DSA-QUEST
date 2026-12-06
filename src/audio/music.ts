@@ -14,8 +14,8 @@ const homeMusic = new Audio('/audio/15-CreditTheme.ogg')
 const adventureMusic = new Audio(adventureMusicUrl)
 let cutsceneMusic: HTMLAudioElement | null = null
 const knowledgeTrialMusic = new Audio('/audio/jingles/Peaceful.ogg')
-const storyAmbientMusic = new Audio('/audio/jingles/Peaceful.ogg')
-for (const audio of [homeMusic, adventureMusic, knowledgeTrialMusic, storyAmbientMusic]) {
+homeMusic.autoplay = true
+for (const audio of [homeMusic, adventureMusic, knowledgeTrialMusic]) {
   audio.loop = true
   audio.preload = 'auto'
   audio.load()
@@ -76,10 +76,6 @@ function gameVolume() {
   return Math.min(GAME_VOLUME_CAP, readVolume())
 }
 
-function storyAmbientVolume() {
-  return audibleMusicVolume(gameVolume() * 0.18)
-}
-
 function audibleMusicVolume(volume: number) {
   return oneShotEffectDucked ? 0 : volume
 }
@@ -104,11 +100,6 @@ function retryActiveMusic() {
     audio.loop = true
     audio.volume = audibleMusicVolume(activeTrack === 'home' ? homeVolume() : gameVolume())
     tryPlay(audio)
-  }
-  if (activeTrack === 'cutscene' && storyAmbientMusic.paused) {
-    storyAmbientMusic.loop = true
-    storyAmbientMusic.volume = storyAmbientVolume()
-    tryPlay(storyAmbientMusic)
   }
 }
 
@@ -137,7 +128,6 @@ export function startHomeMusic() {
   pauseAndReset(adventureMusic)
   if (cutsceneMusic) pauseAndReset(cutsceneMusic)
   pauseAndReset(knowledgeTrialMusic)
-  pauseAndReset(storyAmbientMusic)
   homeMusic.loop = true
   homeMusic.volume = audibleMusicVolume(homeVolume())
   if (homeMusic.paused) {
@@ -155,7 +145,6 @@ export function muteHomeMusic() {
   pauseAndReset(adventureMusic)
   if (cutsceneMusic) pauseAndReset(cutsceneMusic)
   pauseAndReset(knowledgeTrialMusic)
-  pauseAndReset(storyAmbientMusic)
 }
 
 export function unmuteHomeMusic() {
@@ -168,7 +157,6 @@ export function setMusicVolume() {
   adventureMusic.volume = audibleMusicVolume(gameVolume())
   if (cutsceneMusic) cutsceneMusic.volume = audibleMusicVolume(gameVolume())
   knowledgeTrialMusic.volume = audibleMusicVolume(gameVolume())
-  storyAmbientMusic.volume = storyAmbientVolume()
 }
 
 /** Temporarily silences background music while a one-shot effect is audible. */
@@ -200,7 +188,6 @@ export function stopAllMusic() {
   pauseAndReset(adventureMusic)
   if (cutsceneMusic) pauseAndReset(cutsceneMusic)
   pauseAndReset(knowledgeTrialMusic)
-  pauseAndReset(storyAmbientMusic)
 }
 
 export function startAdventureMusic() {
@@ -211,7 +198,6 @@ export function startAdventureMusic() {
   pauseAndReset(homeMusic)
   if (cutsceneMusic) pauseAndReset(cutsceneMusic)
   pauseAndReset(knowledgeTrialMusic)
-  pauseAndReset(storyAmbientMusic)
   beginAdventureMusic()
 }
 
@@ -224,7 +210,7 @@ export function startCutsceneMusic() {
     cutsceneMusic.preload = 'auto'
     cutsceneMusic.load()
   }
-  if (activeTrack === 'cutscene' && !cutsceneMusic.paused && !storyAmbientMusic.paused) return
+  if (activeTrack === 'cutscene' && !cutsceneMusic.paused) return
   stopFade()
   stopAdventureStart()
   activeTrack = 'cutscene'
@@ -235,12 +221,6 @@ export function startCutsceneMusic() {
   cutsceneMusic.volume = audibleMusicVolume(gameVolume())
   cutsceneMusic.currentTime = 0
   tryPlay(cutsceneMusic)
-  storyAmbientMusic.loop = true
-  storyAmbientMusic.volume = storyAmbientVolume()
-  if (storyAmbientMusic.paused) {
-    storyAmbientMusic.currentTime = 0
-    tryPlay(storyAmbientMusic)
-  }
 }
 
 /** Uses the Peaceful track only while the Knowledge Scroll questions are open. */
@@ -254,7 +234,6 @@ export function startKnowledgeTrialMusic() {
   pauseAndReset(homeMusic)
   pauseAndReset(adventureMusic)
   if (cutsceneMusic) pauseAndReset(cutsceneMusic)
-  pauseAndReset(storyAmbientMusic)
   knowledgeTrialMusic.loop = true
   knowledgeTrialMusic.volume = audibleMusicVolume(gameVolume())
   knowledgeTrialMusic.currentTime = 0
@@ -275,7 +254,6 @@ export function transitionToAdventure(onComplete: () => void) {
   pauseAndReset(homeMusic)
   if (cutsceneMusic) pauseAndReset(cutsceneMusic)
   pauseAndReset(knowledgeTrialMusic)
-  pauseAndReset(storyAmbientMusic)
   adventureMusic.pause()
   adventureMusic.currentTime = 0
   adventureMusic.loop = true
