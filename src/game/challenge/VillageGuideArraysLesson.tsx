@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { challengeStore, useChallengeState } from './challengeStore'
 import { playAchievementJingle, playGameOverJingle } from '../../audio/soundEffects'
 import { getArraysCampaignStage, setArraysCampaignStage } from '../quests/arraysCampaignStages'
+import { PreviewQuizSkipButton } from './CampaignChallengeFrame'
 import './arrayChallenge.css'
 import './arrayLesson.css'
 import './villageGuideArraysLesson.css'
@@ -235,9 +236,7 @@ export function VillageGuideArraysLesson() {
     })
   }
 
-  const advancePractice = () => {
-    if (!feedback) return
-
+  const advanceAfterAnswer = () => {
     if (heartsRemaining === 0) {
       setFeedback(null)
       setPracticeFailed(true)
@@ -254,6 +253,16 @@ export function VillageGuideArraysLesson() {
     setQuestionIndex((index) => index + 1)
     setSelectedAnswer(null)
     setFeedback(null)
+  }
+
+  const advancePractice = () => {
+    if (!feedback) return
+    advanceAfterAnswer()
+  }
+
+  const skipPracticeQuestion = () => {
+    if (feedback || practiceFailed || practicePassed) return
+    advanceAfterAnswer()
   }
 
   const continuePractice = () => {
@@ -418,6 +427,10 @@ export function VillageGuideArraysLesson() {
                 </button>
               ))}
             </div>
+
+            {!feedback && (
+              <PreviewQuizSkipButton onSkip={skipPracticeQuestion} />
+            )}
 
             {feedback && (
               <p
