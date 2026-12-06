@@ -58,6 +58,7 @@ export function AuthModal({ onClose }: AuthModalProps) {
   return (
     <div className="dq-auth-backdrop" role="presentation">
       <section className="dq-auth-modal" role="dialog" aria-modal="true" aria-labelledby="dq-auth-title">
+        <button type="button" className="dq-auth-close" onClick={onClose} aria-label="Close Login and Sign-Up">×</button>
         <div className="dq-auth-brand">
           <span className="dq-auth-mark" aria-hidden="true">⟠</span>
           <div><strong>DSA <span>QUEST</span></strong></div>

@@ -14,6 +14,7 @@ const homeMusic = new Audio('/audio/15-CreditTheme.ogg')
 const adventureMusic = new Audio(adventureMusicUrl)
 let cutsceneMusic: HTMLAudioElement | null = null
 const knowledgeTrialMusic = new Audio('/audio/jingles/Peaceful.ogg')
+homeMusic.autoplay = true
 for (const audio of [homeMusic, adventureMusic, knowledgeTrialMusic]) {
   audio.loop = true
   audio.preload = 'auto'

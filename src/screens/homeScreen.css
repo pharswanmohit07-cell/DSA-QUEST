@@ -266,27 +266,33 @@
 }
 .home-login-button {
   align-self: center;
-  min-height: 44px;
+  min-height: 42px;
   box-sizing: border-box;
-  padding: 8px 11px;
-  border: 2px solid #394b4d;
-  border-radius: 6px;
-  background: linear-gradient(180deg, #52696b 0%, #3b4e50 100%);
-  color: #fff1c6;
-  box-shadow: 0 3px 0 #27383b;
+  padding: 6px 10px;
+  border: 9px solid transparent;
+  border-image-source: url('../assets/UI/Pack/ThemeWood/button_normal.png');
+  border-image-slice: 3 fill;
+  border-image-width: 9px;
+  border-image-repeat: stretch;
+  border-radius: 0;
+  background: #2c1e16;
+  color: #f3ead9;
+  box-shadow: 0 3px 0 #1a100b;
   font: 10px/1.2 'Press Start 2P', 'Courier New', monospace;
-  text-shadow: 1px 1px 0 #27383b;
+  letter-spacing: .04em;
+  text-shadow: 1px 1px 0 #1a100b;
   cursor: pointer;
   image-rendering: pixelated;
   touch-action: manipulation;
 }
 .home-login-button:hover,
 .home-login-button:focus-visible {
+  border-image-source: url('../assets/UI/Pack/ThemeWood/button_hover.png');
   color: #f3c96b;
   outline: 2px solid #f3c96b;
   outline-offset: 2px;
 }
-.home-login-button:active { transform: translateY(2px); box-shadow: 0 1px 0 #27383b; }
+.home-login-button:active { transform: translateY(2px); box-shadow: 0 1px 0 #1a100b; }
 .home-stats-button {
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr) auto;
