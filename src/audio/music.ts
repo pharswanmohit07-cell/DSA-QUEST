@@ -1,5 +1,5 @@
 import adventureMusicUrl from '../assets/audio/dsa-quest-adventure-q5.ogg'
-import cutsceneMusicUrl from '../assets/audio/dsa-quest-adventure.ogg'
+import cutsceneMusicUrl from '../assets/audio/20-good-time.ogg'
 import { acquireMusicDuck, subscribeToMusicDucking } from './musicDucking'
 import {
   DEFAULT_MASTER_VOLUME,
