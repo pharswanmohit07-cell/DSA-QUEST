@@ -2,10 +2,10 @@ import { useState, type FormEvent } from 'react'
 import { signIn, signUp, signInWithOAuth } from './auth'
 import './AuthModal.css'
 
-type AuthModalProps = { onClose: () => void; onGuest: () => void }
+type AuthModalProps = { onClose: () => void }
 type AuthMode = 'login' | 'signup'
 
-export function AuthModal({ onClose, onGuest }: AuthModalProps) {
+export function AuthModal({ onClose }: AuthModalProps) {
   const [mode, setMode] = useState<AuthMode>('login')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -95,8 +95,7 @@ export function AuthModal({ onClose, onGuest }: AuthModalProps) {
           <button type="button" onClick={() => void socialSignIn('google')}><span className="dq-google-g" aria-hidden="true">G</span> Google</button>
           <button type="button" onClick={() => void socialSignIn('discord')}><span className="dq-discord-icon" aria-hidden="true">◈</span> Discord</button>
         </div>
-        <div className="dq-auth-guest"><span>Just want to explore?</span> <button type="button" onClick={onGuest}>Play offline as guest →</button></div>
-        <p className="dq-auth-privacy">Guest progress stays on this device.</p>
+        <p className="dq-auth-privacy">Play freely without an account. Sign in to sync your profile and progress.</p>
       </section>
     </div>
   )

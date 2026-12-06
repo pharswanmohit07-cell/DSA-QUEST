@@ -254,29 +254,56 @@
 .settings-home .home-artwork-frame { z-index: 1; }
 
 
-/* Player Stats corner HUD button: deliberately separate from the stone menu. */
-.home-stats-button {
+/* Player account controls: deliberately separate from the stone menu. */
+.home-account-actions {
   position: absolute;
   top: max(12px, env(safe-area-inset-top));
-  left: auto;
   right: max(12px, env(safe-area-inset-right));
   z-index: 120;
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+.home-login-button {
+  align-self: center;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 8px 11px;
+  border: 2px solid #394b4d;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #52696b 0%, #3b4e50 100%);
+  color: #fff1c6;
+  box-shadow: 0 3px 0 #27383b;
+  font: 10px/1.2 'Press Start 2P', 'Courier New', monospace;
+  text-shadow: 1px 1px 0 #27383b;
+  cursor: pointer;
+  image-rendering: pixelated;
+  touch-action: manipulation;
+}
+.home-login-button:hover,
+.home-login-button:focus-visible {
+  color: #f3c96b;
+  outline: 2px solid #f3c96b;
+  outline-offset: 2px;
+}
+.home-login-button:active { transform: translateY(2px); box-shadow: 0 1px 0 #27383b; }
+.home-stats-button {
   display: grid;
-  grid-template-columns: 24px minmax(0, 1fr) auto;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
   align-items: center;
   justify-items: start;
   column-gap: 9px;
-  min-width: 136px;
-  min-height: 60px;
+  min-width: 112px;
+  min-height: 44px;
   box-sizing: border-box;
-  padding: 9px 12px;
-  border: 3px solid #7c3a0a;
-  border-radius: 9px;
+  padding: 7px 9px;
+  border: 2px solid #7c3a0a;
+  border-radius: 7px;
   background: linear-gradient(180deg, #ffa94d 0%, #f97316 100%);
   color: #fff7e6;
   box-shadow: 0 3px 0 #5c2c0a, 0 0 10px rgba(249, 115, 22, .3);
-  font: 17px/1.1 'Press Start 2P', 'Courier New', monospace;
-  text-shadow: 2px 2px 0 #5c2c0a, -1px -1px 0 rgba(92, 44, 10, .6);
+  font: 13px/1.1 'Press Start 2P', 'Courier New', monospace;
+  text-shadow: 1px 1px 0 #5c2c0a, -1px -1px 0 rgba(92, 44, 10, .6);
   cursor: pointer;
   image-rendering: pixelated;
   touch-action: manipulation;
@@ -284,14 +311,14 @@
 }
 .home-stats-icon {
   display: block;
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
   color: #fff1cf;
   filter: drop-shadow(1px 1px 0 #5c2c0a);
 }
 .home-stats-label {
   align-self: center;
-  font-size: 17px;
+  font-size: 13px;
   line-height: 1.2;
 }
 .home-stats-level {
@@ -329,27 +356,28 @@
   filter: brightness(1.08);
 }
 @media (max-width: 560px) {
+  .home-account-actions { top: max(10px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); gap: 6px; }
+  .home-login-button { min-height: 40px; padding: 7px 8px; font-size: 8px; }
   .home-stats-button {
-    top: max(10px, env(safe-area-inset-top));
-    left: auto;
-    right: max(12px, env(safe-area-inset-right));
-    min-width: 128px;
-    min-height: 56px;
-    padding: 8px 10px;
+    min-width: 98px;
+    min-height: 40px;
+    padding: 7px 8px;
     column-gap: 7px;
-    font-size: 16px;
+    font-size: 11px;
   }
-  .home-stats-icon { width: 22px; height: 22px; }
-  .home-stats-label { font-size: 16px; }
+  .home-stats-icon { width: 18px; height: 18px; }
+  .home-stats-label { font-size: 11px; }
   .home-stats-level { font-size: 9px; }
 }
 @media (max-width: 380px) {
+  .home-account-actions { gap: 4px; }
+  .home-login-button { padding: 6px 6px; font-size: 7px; }
   .home-stats-button {
-    min-width: 104px;
-    min-height: 50px;
+    min-width: 84px;
+    min-height: 36px;
     grid-template-columns: 18px minmax(0, 1fr) auto;
     column-gap: 5px;
-    padding: 6px 7px;
+    padding: 5px 6px;
   }
   .home-stats-icon { width: 18px; height: 18px; }
   .home-stats-label { font-size: 13px; }
@@ -384,6 +412,7 @@
 }
 
 .home-screen > .sound-toggle,
+.home-screen > .home-account-actions,
 .home-screen > .home-stats-button,
 .home-screen > footer {
   caret-color: transparent;

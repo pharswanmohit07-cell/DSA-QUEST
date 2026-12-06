@@ -205,10 +205,15 @@ export function HomeScreen({
         )}
       </div>
 
-      <button type="button" className="home-stats-button" onClick={() => setProfileOpen(true)} aria-label="Open player profile and stats">
-        <span className="home-stats-icon" aria-hidden="true">★</span>
-        <span className="home-stats-label">PROFILE</span>
-      </button>
+      <div className="home-account-actions" aria-label="Account controls">
+        {!isAuthenticated && <button type="button" className="home-login-button" onClick={onRequestLogin}>
+          <span aria-hidden="true">♙</span> LOGIN / SIGN-UP
+        </button>}
+        <button type="button" className="home-stats-button" onClick={() => setProfileOpen(true)} aria-label="Open player profile and stats">
+          <span className="home-stats-icon" aria-hidden="true">★</span>
+          <span className="home-stats-label">PROFILE</span>
+        </button>
+      </div>
 
       <button type="button" className={`sound-toggle ${soundOn ? 'is-on' : 'is-off'}`} onClick={handleSoundToggle} aria-label={soundOn ? 'Mute home music' : 'Unmute home music'}>
         <span aria-hidden="true">{soundOn ? '♪' : '×'}</span> {soundOn ? 'SOUND ON' : 'SOUND OFF'}
