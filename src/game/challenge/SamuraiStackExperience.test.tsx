@@ -96,6 +96,8 @@ describe('Samurai Stack learning screens', () => {
     for (let page = 0; page < 3; page += 1) click(container, '[data-testid="samurai-stack-lesson-next"]')
 
     const firstQuestion = challengeStore.getSnapshot().quizQuestions[0]!
+    expect(container.querySelector('[data-testid="preview-quiz-skip"]')?.textContent)
+      .toBe('TEST — Skip Question')
     click(container, '[data-testid="preview-quiz-skip"]')
 
     expect(challengeStore.getSnapshot().correctAnswers).toBe(1)
@@ -109,6 +111,7 @@ describe('Samurai Stack learning screens', () => {
     expect(challengeStore.getSnapshot().activeChallenge).toBe('samurai-stack-dojo')
     expect(container.textContent).toContain('Dojo Scroll Tower')
     expect(container.textContent).not.toContain(firstQuestion.prompt)
+    expect(container.querySelector('[data-testid="preview-quiz-skip"]')).toBeNull()
   })
 
   it('renders a visible top marker and lets the player push and peek through the UI', () => {

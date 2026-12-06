@@ -84,10 +84,13 @@ export function PreviewQuizSkipButton({ onSkip }: { onSkip: () => void }) {
       type="button"
       className="preview-quiz-skip-button"
       data-testid="preview-quiz-skip"
-      onClick={onSkip}
-      aria-label="Preview test: mark the current question correct and continue"
+      onClick={(event) => {
+        if (event.detail > 1) return
+        onSkip()
+      }}
+      aria-label="TEST: skip the current question"
     >
-      TEST · Mark correct &amp; next
+      TEST — Skip Question
     </button>
   )
 }

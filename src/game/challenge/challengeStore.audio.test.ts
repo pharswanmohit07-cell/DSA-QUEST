@@ -76,4 +76,31 @@ describe('challenge audio events', () => {
     expect(audioMocks.playAchievementJingle).toHaveBeenCalledOnce()
     expect(audioMocks.startAdventureMusic).toHaveBeenCalledOnce()
   })
+
+  it('plays one achievement jingle after Queue delivery mastery is recorded', () => {
+    expect(QuestManager.startTopic('arrays')).toBe(true)
+    expect(QuestManager.completeTopic('arrays', {
+      passed: true,
+      masteryGrade: 'S',
+      hintsUsed: 0,
+    })).toBe(true)
+    expect(QuestManager.startTopic('stack-operations')).toBe(true)
+    expect(QuestManager.completeTopic('stack-operations', {
+      passed: true,
+      masteryGrade: 'S',
+      hintsUsed: 0,
+    })).toBe(true)
+    expect(QuestManager.startTopic('queues')).toBe(true)
+    challengeStore.openChallenge('farmer-queue-delivery')
+
+    for (let index = 0; index < 5; index += 1) {
+      expect(challengeStore.loadNextFarmerDeliveryParcel()).toBe(true)
+      expect(challengeStore.dispatchFarmerDeliveryFront()).toBe(true)
+    }
+
+    challengeStore.closeChallenge(true)
+
+    expect(QuestManager.getCampaign().topics.queues.status).toBe('completed')
+    expect(audioMocks.playAchievementJingle).toHaveBeenCalledOnce()
+  })
 })

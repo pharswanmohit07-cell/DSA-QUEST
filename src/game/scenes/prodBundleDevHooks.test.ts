@@ -28,6 +28,8 @@ describe('production bundle excludes dev-only hooks', () => {
         .not.toContain('dsa:open-challenge')
       expect(code, `${file} must not contain devHooks registration code`)
         .not.toContain('registerDevHooks')
+      expect(code, `${file} must not expose the preview-only question control`)
+        .not.toContain('TEST — Skip Question')
     }
   })
 })

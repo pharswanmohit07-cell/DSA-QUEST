@@ -1244,7 +1244,8 @@ export const challengeStore = {
       challengeId !== 'array-stack-operations' &&
       challengeId !== 'array-lesson' &&
       challengeId !== 'array-manipulation-workshop' &&
-      challengeId !== 'farmer-queue-final-quiz'
+      challengeId !== 'farmer-queue-final-quiz' &&
+      challengeId !== 'farmer-queue-delivery'
     ) {
       playAchievementJingle()
     }

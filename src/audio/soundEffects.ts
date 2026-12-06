@@ -103,6 +103,8 @@ let releaseActiveEffectDuck: (() => void) | null = null
 let preloadedCutsceneAudio: HTMLAudioElement | null = null
 let activeCutsceneEffect: HTMLAudioElement | null = null
 let releaseActiveCutsceneDuck: (() => void) | null = null
+let cutscenePlaybackId = 0
+let activeCutscenePlaybackId: number | null = null
 
 /**
  * Fetch the short story cue while the village scene loads, not when the gate
@@ -130,6 +132,24 @@ function stopActiveEffect() {
   releaseActiveEffectDuck?.()
   activeEffect = null
   releaseActiveEffectDuck = null
+}
+
+function stopActiveCutsceneEffect() {
+  cutscenePlaybackId += 1
+  const audio = activeCutsceneEffect
+  const releaseMusicDuck = releaseActiveCutsceneDuck
+  activeCutsceneEffect = null
+  activeCutscenePlaybackId = null
+  releaseActiveCutsceneDuck = null
+  audio?.pause()
+  if (audio) {
+    try {
+      audio.currentTime = 0
+    } catch {
+      // A stale media element should not block scene teardown.
+    }
+  }
+  releaseMusicDuck?.()
 }
 
 function playRandomEffect(sources: readonly string[]) {
@@ -192,9 +212,14 @@ export function playScrollPickupCue() {
  * Dedicated story/cutscene channel. LevelUp2 is never selected as a random
  * reward jingle and cannot be replaced by an ordinary achievement cue.
  */
-export function playCutsceneJingle(onPlaybackStart?: () => void) {
+export function playCutsceneJingle(onEventStart?: () => void) {
+  stopActiveCutsceneEffect()
+  const playbackId = cutscenePlaybackId
+  let visualsStarted = false
   const startVisuals = () => {
-    if (onPlaybackStart) onPlaybackStart()
+    if (visualsStarted || playbackId !== cutscenePlaybackId) return
+    visualsStarted = true
+    onEventStart?.()
   }
 
   if (typeof Audio === 'undefined') {
@@ -210,8 +235,6 @@ export function playCutsceneJingle(onPlaybackStart?: () => void) {
 
   preloadCutsceneJingle()
   const audio = preloadedCutsceneAudio ?? new Audio('/audio/jingles/LevelUp2.wav')
-  activeCutsceneEffect?.pause()
-  releaseActiveCutsceneDuck?.()
   try {
     audio.pause()
     audio.currentTime = 0
@@ -222,88 +245,41 @@ export function playCutsceneJingle(onPlaybackStart?: () => void) {
 
   const releaseMusicDuck = acquireMusicDuck()
   activeCutsceneEffect = audio
+  activeCutscenePlaybackId = playbackId
   releaseActiveCutsceneDuck = releaseMusicDuck
 
   let released = false
-  let visualsStarted = false
-  let fallbackStarted = false
-  let startTimeout: number | null = null
-  const clearStartTimeout = () => {
-    if (startTimeout !== null && typeof window !== 'undefined') {
-      window.clearTimeout(startTimeout)
-      startTimeout = null
-    }
-  }
-  const beginVisuals = () => {
-    if (visualsStarted) return
-    visualsStarted = true
-    clearStartTimeout()
-    startVisuals()
-  }
   const release = () => {
     if (released) return
     released = true
-    clearStartTimeout()
-    if (activeCutsceneEffect === audio) {
+    if (activeCutsceneEffect === audio && activeCutscenePlaybackId === playbackId) {
       activeCutsceneEffect = null
+      activeCutscenePlaybackId = null
       releaseActiveCutsceneDuck = null
     }
     releaseMusicDuck()
   }
 
-  audio.addEventListener('playing', () => {
-    if (fallbackStarted) {
-      audio.pause()
-      audio.currentTime = 0
-      return
-    }
-    beginVisuals()
-  }, { once: true })
   audio.addEventListener('ended', release, { once: true })
   audio.addEventListener('error', () => {
     if (preloadedCutsceneAudio === audio) preloadedCutsceneAudio = null
     release()
-    beginVisuals()
   }, { once: true })
 
-  // A preloaded cue should start almost instantly. If a browser/device still
-  // has not begun playback after this short window, cancel late audio and
-  // continue the reveal silently instead of letting voice arrive out of sync.
-  if (typeof window !== 'undefined') {
-    startTimeout = window.setTimeout(() => {
-      if (visualsStarted) return
-      fallbackStarted = true
-      try {
-        audio.pause()
-        audio.currentTime = 0
-      } catch {
-        // Continue the visual fallback even if media cancellation fails.
-      }
-      release()
-      beginVisuals()
-    }, 450)
+  // Skip an unbuffered cue rather than letting it arrive after its reveal.
+  if (audio.readyState < 2) {
+    release()
+    startVisuals()
+    return
   }
 
   try {
     const playback = audio.play()
-    if (playback && typeof playback.then === 'function') {
-      void playback.then(() => {
-        if (fallbackStarted) {
-          // A network-delayed play() can resolve after the visual fallback.
-          // Pause it again so the cue never arrives late over live gameplay.
-          audio.pause()
-          audio.currentTime = 0
-          return
-        }
-        beginVisuals()
-      }).catch(() => {
-        release()
-        beginVisuals()
-      })
-    }
+    if (playback && typeof playback.catch === 'function') void playback.catch(release)
+    startVisuals()
   } catch {
     release()
-    beginVisuals()
+    startVisuals()
   }
 }
 
@@ -315,8 +291,5 @@ export function playUiConfirm() {
 /** Stops the reward and cutscene channels during scene teardown. */
 export function stopSoundEffects() {
   stopActiveEffect()
-  activeCutsceneEffect?.pause()
-  releaseActiveCutsceneDuck?.()
-  activeCutsceneEffect = null
-  releaseActiveCutsceneDuck = null
+  stopActiveCutsceneEffect()
 }

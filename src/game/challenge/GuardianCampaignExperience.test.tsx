@@ -33,6 +33,12 @@ function click(container: HTMLElement, label: string): void {
   act(() => button(container, label).click())
 }
 
+function clickTestId(container: HTMLElement, testId: string): void {
+  const found = container.querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`)
+  if (!found) throw new Error(`Expected button with test id "${testId}"`)
+  act(() => found.click())
+}
+
 function answerQuiz(container: HTMLElement, answers: string[]): void {
   for (const [index, answer] of answers.entries()) {
     click(container, answer)
@@ -70,6 +76,7 @@ function openTracker(container: HTMLElement): void {
 
 beforeEach(() => {
   vi.restoreAllMocks()
+  vi.unstubAllEnvs()
   localStorage.clear()
   clearRelicCollection()
   challengeStore.closeChallenge(false)
@@ -85,10 +92,37 @@ afterEach(() => {
   clearRelicCollection()
   QuestManager.reset()
   localStorage.clear()
+  vi.unstubAllEnvs()
   vi.restoreAllMocks()
 })
 
 describe('later guardian mastery experience stages', () => {
+  it('shows TEST only for active questions and preserves the implementation handoff', () => {
+    vi.stubEnv('VITE_ENABLE_PREVIEW_TEST_TOOLS', 'true')
+    completeThroughQueues()
+    act(() => {
+      expect(challengeStore.openGuardianCampaignExperience('linked-lists')).toBe(true)
+    })
+    const container = render(<GuardianCampaignExperience />)
+
+    expect(container.querySelector('[data-testid="preview-quiz-skip"]')).toBeNull()
+    click(container, 'Next lesson')
+    click(container, 'Start practice questions')
+    expect(container.querySelector('[data-testid="preview-quiz-skip"]')).not.toBeNull()
+
+    for (let question = 0; question < 3; question += 1) {
+      clickTestId(container, 'preview-quiz-skip')
+    }
+
+    expect(container.querySelector('[data-testid="guardian-exp-quiz-result"]')).not.toBeNull()
+    expect(getNpcCampaignStage('linked-lists')).toBe('practice')
+    expect(container.querySelector('[data-testid="preview-quiz-skip"]')).toBeNull()
+    click(container, 'Start implementation challenge')
+    expect(getNpcCampaignStage('linked-lists')).toBe('implement')
+    expect(container.querySelector('[data-testid="preview-quiz-skip"]')).toBeNull()
+    expect(container.textContent).toContain('Reconnect the nodes in this order')
+  })
+
   it('persists Learn, Practice, and Implement, resumes incomplete progress, and completes only after the trial', () => {
     completeThroughQueues()
     act(() => {
@@ -156,6 +190,7 @@ describe('later guardian Relic experience isolation', () => {
   }
 
   it('runs a real Relic quiz and reward flow without changing mastery or the next campaign objective', () => {
+    vi.stubEnv('VITE_ENABLE_PREVIEW_TEST_TOOLS', 'true')
     const container = prepareRelicTrial()
     openTracker(container)
     expect(container.textContent).toContain('Merchant — Searching')
@@ -167,7 +202,11 @@ describe('later guardian Relic experience isolation', () => {
     })
     expect(getNpcCampaignStage('linked-lists')).toBe('complete')
     expect(container.textContent).toContain('Knowledge Scroll')
-    answerQuiz(container, ['The first node', 'Null', 'A → new and new → B'])
+    expect(container.querySelector('[data-testid="preview-quiz-skip"]')).not.toBeNull()
+    for (let question = 0; question < 3; question += 1) {
+      clickTestId(container, 'preview-quiz-skip')
+    }
+    expect(container.querySelector('[data-testid="preview-quiz-skip"]')).toBeNull()
     expect(getNpcCampaignStage('linked-lists')).toBe('complete')
     click(container, 'Continue to knowledge reward')
     expect(container.textContent).toContain('The blank scroll is filled.')
