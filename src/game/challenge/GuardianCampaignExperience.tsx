@@ -6,6 +6,7 @@ import { createLinkedList, relinkLinkedList, traverseLinkedList } from './linked
 import { applyBinarySearchStep, getBinarySearchStep, inspectLinearCandidate } from './searchingCampaign'
 import { compareAdjacentAndSwap, isSortedAscending } from './sortingCampaign'
 import { getTreeTraversal, insertBstNode, type BinarySearchTreeNode, type TreeTraversalOrder } from './treeCampaign'
+import { getNpcCampaignStage, setNpcCampaignStage } from '../quests/npcCampaignStages'
 import './guardianCampaignExperience.css'
 
 type Question = {
@@ -96,7 +97,14 @@ function GuardianCampaignExperienceContent() {
   const mode = challenge.guardianCampaignMode ?? 'mastery'
   const topic = topicId ? TOPICS[topicId] : null
 
-  const [stage, setStage] = useState<'lesson' | 'quiz' | 'quiz-result' | 'challenge' | 'success'>(mode === 'relic' ? 'quiz' : 'lesson')
+  const [stage, setStage] = useState<'lesson' | 'quiz' | 'quiz-result' | 'challenge' | 'success'>(() => {
+    if (mode === 'relic') return 'quiz'
+    if (!topicId) return 'lesson'
+    const persistedStage = getNpcCampaignStage(topicId)
+    if (persistedStage === 'practice') return 'quiz'
+    if (persistedStage === 'implement') return 'challenge'
+    return 'lesson'
+  })
   const [lessonPage, setLessonPage] = useState(0)
   const [quizIndex, setQuizIndex] = useState(0)
   const [quizCorrect, setQuizCorrect] = useState(0)
@@ -127,6 +135,7 @@ function GuardianCampaignExperienceContent() {
     setSelectedAnswer(null)
     setAnswerShown(false)
     setQuizPassed(false)
+    if (mode === 'mastery') setNpcCampaignStage(topicId, 'practice')
     setStage('quiz')
   }
   const advanceAnsweredQuestion = (correctCount: number) => {
@@ -327,7 +336,10 @@ function GuardianCampaignExperienceContent() {
         <button
           type="button"
           className="guardian-exp-primary"
-          onClick={() => setStage(mode === 'relic' ? 'success' : 'challenge')}
+          onClick={() => {
+            if (mode === 'mastery') setNpcCampaignStage(topicId, 'implement')
+            setStage(mode === 'relic' ? 'success' : 'challenge')
+          }}
         >
           {mode === 'relic' ? 'Continue to knowledge reward' : 'Start implementation challenge'}
         </button>
@@ -429,7 +441,14 @@ function GuardianCampaignExperienceContent() {
           <div className="guardian-exp-progress"><span style={{ width: lessonPage === 0 ? '50%' : '100%' }} /></div>
           <button className="guardian-exp-primary" type="button" onClick={() => {
             if (lessonPage === 0) setLessonPage(1)
-            else { setStage('quiz'); setQuizIndex(0); setQuizCorrect(0); setSelectedAnswer(null); setAnswerShown(false) }
+            else {
+              if (mode === 'mastery') setNpcCampaignStage(topicId, 'practice')
+              setStage('quiz')
+              setQuizIndex(0)
+              setQuizCorrect(0)
+              setSelectedAnswer(null)
+              setAnswerShown(false)
+            }
           }}>{lessonPage === 0 ? 'Next lesson' : 'Start practice questions'}</button>
         </div>
       )}

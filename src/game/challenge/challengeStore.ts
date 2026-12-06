@@ -26,7 +26,7 @@ import { startAdventureMusic, startKnowledgeTrialMusic } from '../../audio/music
 import { playAchievementJingle, playGameOverJingle } from '../../audio/soundEffects'
 import { gradeInteractiveChallenge, gradeStackOperations } from '../quests/masteryGrading'
 import { setArraysCampaignStage } from '../quests/arraysCampaignStages'
-import { setNpcCampaignStage } from '../quests/npcCampaignStages'
+import { getNpcCampaignStage, setNpcCampaignStage } from '../quests/npcCampaignStages'
 import { claimKnowledgeScroll, hasKnowledgeScroll } from '../quests/knowledgeScrolls'
 import { beginRelicTrial, finishRelicTrial } from '../quests/relicInventory'
 import { dispatchRelicRewardClaimed } from '../quests/relicRewardEvents'
@@ -255,7 +255,10 @@ export const challengeStore = {
   /** Starts one of the four later guardian topics through the shared Learn/Quiz/Implement flow. */
   openGuardianCampaignExperience(topicId: GuardianCampaignTopicId): boolean {
     if (state.activeChallenge || !QuestManager.startTopic(topicId)) return false
-    setNpcCampaignStage(topicId, 'learn')
+    const existingStage = getNpcCampaignStage(topicId)
+    if (existingStage === 'learn' || existingStage === 'complete') {
+      setNpcCampaignStage(topicId, 'learn')
+    }
     state = {
       ...initialState(),
       activeChallenge: 'guardian-campaign-experience',
@@ -313,7 +316,7 @@ export const challengeStore = {
         masteryGrade: gradeInteractiveChallenge({ invalidActions, hintsUsed }),
         hintsUsed,
       })
-      setNpcCampaignStage(topicId, succeeded ? 'complete' : 'learn')
+      if (passed && succeeded) setNpcCampaignStage(topicId, 'complete')
       if (succeeded) playAchievementJingle()
     }
 
