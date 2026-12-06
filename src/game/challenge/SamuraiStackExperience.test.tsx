@@ -111,7 +111,62 @@ describe('Samurai Stack learning screens', () => {
     expect(challengeStore.getSnapshot().activeChallenge).toBe('samurai-stack-dojo')
     expect(container.textContent).toContain('Dojo Scroll Tower')
     expect(container.textContent).not.toContain(firstQuestion.prompt)
+    expect(container.querySelector('[data-testid="preview-quiz-skip"]')?.textContent)
+      .toBe('TEST — Skip Step')
+  })
+
+  it('uses TEST to advance one Dojo lesson page at a time without skipping to the Dojo', () => {
+    vi.stubEnv('VITE_ENABLE_PREVIEW_TEST_TOOLS', 'true')
+    unlockArrays()
+    expect(challengeStore.openSamuraiStackLesson()).toBe(true)
+    const container = render(<QuizChallenge />)
+
+    for (let page = 1; page <= 3; page += 1) {
+      expect(container.querySelector('[data-testid="preview-quiz-skip"]')?.textContent)
+        .toBe('TEST — Skip Step')
+      click(container, '[data-testid="preview-quiz-skip"]')
+      if (page < 3) {
+        expect(container.textContent).toContain('LESSON ' + (page + 1) + ' OF 3')
+      }
+    }
+
+    expect(challengeStore.getSnapshot().activeChallenge).toBe('samurai-stack-quiz')
+    expect(container.textContent).toContain('Dojo Knowledge Check')
+    expect(container.querySelector('[data-testid="preview-quiz-skip"]')?.textContent)
+      .toBe('TEST — Skip Question')
+  })
+
+  it('uses valid Dojo actions and explicit Practice and Claim transitions', () => {
+    vi.stubEnv('VITE_ENABLE_PREVIEW_TEST_TOOLS', 'true')
+    unlockArrays()
+    expect(challengeStore.openSamuraiStackLesson()).toBe(true)
+    for (let page = 0; page < 3; page += 1) challengeStore.advanceSamuraiStackLesson()
+    for (const question of challengeStore.getSnapshot().quizQuestions) {
+      challengeStore.answerSamuraiStackQuiz(question.correctAnswerIndex)
+      challengeStore.advanceSamuraiStackQuiz()
+    }
+    const container = render(<QuizChallenge />)
+
+    click(container, '[data-testid="preview-quiz-skip"]')
+    expect(challengeStore.getSnapshot().samuraiStackProgress?.guidedStepIndex).toBe(1)
+    expect(challengeStore.getSnapshot().samuraiStackProgress?.stack).toEqual(['river'])
+
+    while ((challengeStore.getSnapshot().samuraiStackProgress?.guidedStepIndex ?? 0) < 5) {
+      click(container, '[data-testid="preview-quiz-skip"]')
+    }
+    click(container, '[data-testid="preview-quiz-skip"]')
+    expect(challengeStore.getSnapshot().samuraiStackProgress?.mode).toBe('practice')
+
+    click(container, '[data-testid="preview-quiz-skip"]')
+    expect(challengeStore.getSnapshot().samuraiStackProgress?.mode).toBe('final')
+    for (let action = 0; action < 4; action += 1) {
+      click(container, '[data-testid="preview-quiz-skip"]')
+    }
+
+    expect(container.querySelector('[data-testid="samurai-stack-complete"]')).not.toBeNull()
     expect(container.querySelector('[data-testid="preview-quiz-skip"]')).toBeNull()
+    expect(container.querySelector('[data-testid="samurai-stack-claim"]')).not.toBeNull()
+    expect(challengeStore.getSnapshot().activeChallenge).toBe('samurai-stack-dojo')
   })
 
   it('renders a visible top marker and lets the player push and peek through the UI', () => {

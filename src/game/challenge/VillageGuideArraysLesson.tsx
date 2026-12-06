@@ -260,6 +260,14 @@ export function VillageGuideArraysLesson() {
     advanceAfterAnswer()
   }
 
+  const advanceLesson = () => {
+    if (isLastPanel) {
+      startPractice()
+      return
+    }
+    setPanelIndex((index) => Math.min(LESSON_PANELS.length - 1, index + 1))
+  }
+
   const skipPracticeQuestion = () => {
     if (feedback || practiceFailed || practicePassed) return
     advanceAfterAnswer()
@@ -309,6 +317,8 @@ export function VillageGuideArraysLesson() {
             <p>{panel.example}</p>
           </aside>
 
+          <PreviewQuizSkipButton label="Step" onSkip={advanceLesson} />
+
           <footer className="lesson-footer">
             <button
               type="button"
@@ -324,7 +334,7 @@ export function VillageGuideArraysLesson() {
                 type="button"
                 className="lesson-nav is-primary"
                 data-testid="guide-start-practice"
-                onClick={startPractice}
+                onClick={advanceLesson}
               >
                 I understand — start practice
               </button>
@@ -333,7 +343,7 @@ export function VillageGuideArraysLesson() {
                 type="button"
                 className="lesson-nav is-primary"
                 data-testid="guide-lesson-next"
-                onClick={() => setPanelIndex((current) => Math.min(LESSON_PANELS.length - 1, current + 1))}
+                onClick={advanceLesson}
               >
                 Next
               </button>

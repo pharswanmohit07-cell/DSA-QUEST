@@ -129,6 +129,18 @@ function GuardianCampaignExperienceContent() {
 
   const currentQuestion = topic.questions[quizIndex]
   const close = () => challengeStore.finishGuardianCampaignExperience(topicId, false, 0, invalidActions)
+  const advanceLesson = () => {
+    if (lessonPage === 0) {
+      setLessonPage(1)
+      return
+    }
+    if (mode === 'mastery') setNpcCampaignStage(topicId, 'practice')
+    setStage('quiz')
+    setQuizIndex(0)
+    setQuizCorrect(0)
+    setSelectedAnswer(null)
+    setAnswerShown(false)
+  }
   const retryQuiz = () => {
     setQuizIndex(0)
     setQuizCorrect(0)
@@ -280,6 +292,40 @@ function GuardianCampaignExperienceContent() {
       setTreeTraversalIndex(nextIndex)
       setFeedback('Correct node. Continue the traversal.')
     }
+  }
+
+  const skipImplementationStep = () => {
+    if (topicId === 'linked-lists') {
+      const target = LINKED_TARGETS[round]
+      if (!target) return
+      const mismatch = target.findIndex((nodeId, index) => linkedOrder[index] !== nodeId)
+      if (mismatch < 0) {
+        checkLinked()
+        return
+      }
+      const targetIndex = linkedOrder.indexOf(target[mismatch] ?? '')
+      if (targetIndex > mismatch) moveLinked(targetIndex, -1)
+      else if (targetIndex >= 0) moveLinked(targetIndex, 1)
+      return
+    }
+    if (topicId === 'searching') {
+      if (round === 0) inspectLinear()
+      else inspectBinary()
+      return
+    }
+    if (topicId === 'sorting') {
+      sortNextPair()
+      return
+    }
+    if (treeInsertIndex < TREE_INSERT_VALUES.length) {
+      insertTreeValue()
+      return
+    }
+    const order = TREE_ORDERS[treeOrderIndex]
+    if (!order) return
+    const traversal = treeRoot ? getTreeTraversal(treeRoot, order) : []
+    const expected = traversal[treeTraversalIndex]
+    if (expected !== undefined) selectTreeVisit(expected)
   }
 
   const renderQuiz = () => (
@@ -439,22 +485,18 @@ function GuardianCampaignExperienceContent() {
           <h3>{lessonPage === 0 ? 'Understand the structure' : 'Apply the rule'}</h3>
           <p>{topic.lesson[lessonPage]}</p>
           <div className="guardian-exp-progress"><span style={{ width: lessonPage === 0 ? '50%' : '100%' }} /></div>
-          <button className="guardian-exp-primary" type="button" onClick={() => {
-            if (lessonPage === 0) setLessonPage(1)
-            else {
-              if (mode === 'mastery') setNpcCampaignStage(topicId, 'practice')
-              setStage('quiz')
-              setQuizIndex(0)
-              setQuizCorrect(0)
-              setSelectedAnswer(null)
-              setAnswerShown(false)
-            }
-          }}>{lessonPage === 0 ? 'Next lesson' : 'Start practice questions'}</button>
+          <PreviewQuizSkipButton label="Step" onSkip={advanceLesson} />
+          <button className="guardian-exp-primary" type="button" onClick={advanceLesson}>
+            {lessonPage === 0 ? 'Next lesson' : 'Start practice questions'}
+          </button>
         </div>
       )}
       {stage === 'quiz' && renderQuiz()}
       {stage === 'quiz-result' && renderQuizResult()}
       {stage === 'challenge' && renderImplementation()}
+      {stage === 'challenge' && (
+        <PreviewQuizSkipButton label="Step" onSkip={skipImplementationStep} />
+      )}
       {stage === 'success' && (
         <div className="guardian-exp-success" data-testid="guardian-exp-success">
           <p className="guardian-exp-kicker">{mode === 'relic' ? 'Knowledge preserved' : 'Guardian trial complete'}</p>

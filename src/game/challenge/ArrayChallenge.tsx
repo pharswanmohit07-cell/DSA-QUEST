@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { challengeStore, useChallengeState } from './challengeStore'
 import type { StackOp } from './challengeTypes'
+import { PreviewQuizSkipButton } from './CampaignChallengeFrame'
 import './arrayChallenge.css'
 
 function describeOperation(op: StackOp): string {
@@ -28,6 +29,10 @@ export function ArrayChallenge() {
 
   const pop = () => {
     challengeStore.executeOp({ type: 'pop' })
+  }
+  const skipNextOperation = () => {
+    const operation = challenge.targetOps[challenge.completedOps.length]
+    if (operation) challengeStore.executeOp(operation)
   }
 
   return (
@@ -136,6 +141,9 @@ export function ArrayChallenge() {
             >
               Pop
             </button>
+            {!challenge.isComplete && (
+              <PreviewQuizSkipButton label="Step" onSkip={skipNextOperation} />
+            )}
           </section>
         </div>
 

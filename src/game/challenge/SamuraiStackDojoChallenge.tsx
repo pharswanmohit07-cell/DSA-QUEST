@@ -1,7 +1,8 @@
-import { CampaignChallengeFrame } from './CampaignChallengeFrame'
+import { CampaignChallengeFrame, PreviewQuizSkipButton } from './CampaignChallengeFrame'
 import { challengeStore, useChallengeState } from './challengeStore'
 import {
   SAMURAI_GUIDED_STEPS,
+  SAMURAI_FINAL_STACK,
   SAMURAI_SCROLLS,
   type SamuraiScrollId,
 } from './samuraiStackChallenge'
@@ -25,6 +26,29 @@ export function SamuraiStackDojoChallenge() {
   const push = (scrollId: SamuraiScrollId) => challengeStore.executeSamuraiStackAction({ type: 'push', scrollId })
   const peek = () => challengeStore.executeSamuraiStackAction({ type: 'peek' })
   const pop = () => challengeStore.executeSamuraiStackAction({ type: 'pop' })
+  const skipCurrentStep = () => {
+    if (progress.mode === 'guided' && guidedStep) {
+      challengeStore.executeSamuraiStackAction(guidedStep.action)
+      return
+    }
+    if (progress.mode === 'guided' && guidedComplete) {
+      challengeStore.enterSamuraiStackPractice()
+      return
+    }
+    if (progress.mode === 'practice') {
+      challengeStore.beginSamuraiStackFinalTrial()
+      return
+    }
+    if (progress.mode === 'final') {
+      const top = progress.stack.at(-1)
+      if (top === 'phoenix') return
+      if (top === 'lotus' && !progress.hasPeekedTarget) {
+        peek()
+        return
+      }
+      if (top && SAMURAI_FINAL_STACK.includes(top)) pop()
+    }
+  }
 
   return (
     <CampaignChallengeFrame
@@ -138,6 +162,7 @@ export function SamuraiStackDojoChallenge() {
                 {progress.feedback.message}
               </div>
             )}
+            <PreviewQuizSkipButton label="Step" onSkip={skipCurrentStep} />
           </>
         )}
     </CampaignChallengeFrame>

@@ -1,10 +1,10 @@
 import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { QuizChallenge } from './QuizChallenge'
 import { challengeStore } from './challengeStore'
 import { QuestManager } from '../quests/QuestManager'
-import { hasKnowledgeScroll } from '../quests/knowledgeScrolls'
+import { clearKnowledgeScrolls, hasKnowledgeScroll } from '../quests/knowledgeScrolls'
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 
@@ -38,6 +38,8 @@ beforeEach(() => {
   challengeStore.closeChallenge(false)
   localStorage.clear()
   QuestManager.reset()
+  clearKnowledgeScrolls()
+  vi.unstubAllEnvs()
 })
 
 afterEach(() => {
@@ -47,6 +49,8 @@ afterEach(() => {
   host = undefined
   challengeStore.closeChallenge(false)
   localStorage.clear()
+  clearKnowledgeScrolls()
+  vi.unstubAllEnvs()
 })
 
 describe('Queue Knowledge Scroll playable trial', () => {
@@ -87,5 +91,33 @@ describe('Queue Knowledge Scroll playable trial', () => {
 
     click(container, '[data-testid="queue-scroll-claim"]')
     expect(hasKnowledgeScroll('queues')).toBe(true)
+  })
+
+  it('uses one valid relay action per TEST click and keeps the optional Scroll claim separate', () => {
+    vi.stubEnv('VITE_ENABLE_PREVIEW_TEST_TOOLS', 'true')
+    unlockQueueTopic()
+    challengeStore.openChallenge('queue-knowledge-scroll')
+    const container = render(<QuizChallenge />)
+
+    click(container, '[data-testid="preview-quiz-skip"]')
+    expect(container.textContent).toContain('1 / 7 ARRIVED')
+    expect(container.textContent).toContain('1 / 5 SLOTS USED')
+    expect(container.querySelector('[data-testid="preview-quiz-skip"]')?.textContent)
+      .toBe('TEST — Skip Step')
+
+    let safety = 0
+    let deliveredOrder = ''
+    while (container.querySelector('[data-testid="preview-quiz-skip"]') && safety < 40) {
+      click(container, '[data-testid="preview-quiz-skip"]')
+      deliveredOrder = container.querySelector('.queue-scroll-delivered span')?.textContent ?? deliveredOrder
+      safety += 1
+    }
+
+    expect(safety).toBeLessThan(40)
+    expect(container.querySelector('[data-testid="queue-scroll-success"]')).not.toBeNull()
+    expect(deliveredOrder).toBe('12 → 24 → 36 → 48 → 60 → 72 → 84')
+    expect(container.querySelector('[data-testid="preview-quiz-skip"]')).toBeNull()
+    expect(container.querySelector('[data-testid="queue-scroll-claim"]')).not.toBeNull()
+    expect(hasKnowledgeScroll('queues')).toBe(false)
   })
 })

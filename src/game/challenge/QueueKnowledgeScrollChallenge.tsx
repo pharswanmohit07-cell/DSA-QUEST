@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CampaignChallengeFrame } from './CampaignChallengeFrame'
+import { CampaignChallengeFrame, PreviewQuizSkipButton } from './CampaignChallengeFrame'
 import { challengeStore, useChallengeState } from './challengeStore'
 import {
   applyQueueScrollRelayAction,
@@ -19,6 +19,28 @@ export function QueueKnowledgeScrollChallenge() {
 
   const run = (action: QueueScrollRelayAction) => {
     setGame((current) => applyQueueScrollRelayAction(current, action))
+  }
+  const nextRequiredAction = (): QueueScrollRelayAction | null => {
+    if (game.completed) return null
+    if (game.nextArrivalIndex < 4) return { type: 'enqueue-next' }
+    if (game.nextArrivalIndex === 4 && game.deliveredValues.length < 2) {
+      return { type: 'dequeue-front' }
+    }
+    if (game.nextArrivalIndex < QUEUE_SCROLL_RELAY_ARRIVALS.length) {
+      return { type: 'enqueue-next' }
+    }
+    if (!game.overflowConfirmed) return { type: 'probe-overflow' }
+    if (!game.frontInspected) return { type: 'inspect-front' }
+    if (!game.rearInspected) return { type: 'inspect-rear' }
+    if (game.deliveredValues.length < QUEUE_SCROLL_RELAY_ARRIVALS.length) {
+      return { type: 'dequeue-front' }
+    }
+    if (!game.underflowConfirmed) return { type: 'probe-underflow' }
+    return null
+  }
+  const skipNextAction = () => {
+    const action = nextRequiredAction()
+    if (action) run(action)
   }
   const rearIndex = game.size > 0
     ? (game.frontIndex + game.size - 1) % QUEUE_SCROLL_RELAY_CAPACITY
@@ -127,6 +149,7 @@ export function QueueKnowledgeScrollChallenge() {
           <div className="knowledge-scroll-guidance" role="status" aria-live="polite">
             {game.feedback?.message}
           </div>
+          <PreviewQuizSkipButton label="Step" onSkip={skipNextAction} />
           <div className="queue-scroll-delivered" aria-label="Delivered parcels">
             <strong>Delivered in FIFO order</strong>
             <span>{game.deliveredValues.length ? game.deliveredValues.join(' → ') : 'No parcels dispatched yet'}</span>

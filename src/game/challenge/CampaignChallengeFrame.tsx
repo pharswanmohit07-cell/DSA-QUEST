@@ -75,8 +75,14 @@ export function CampaignChallengeFrame({
 }
 
 
-/** Preview-branch-only helper for answering the current multiple-choice item correctly. */
-export function PreviewQuizSkipButton({ onSkip }: { onSkip: () => void }) {
+/** Preview-branch-only helper for advancing one validated challenge step. */
+export function PreviewQuizSkipButton({
+  onSkip,
+  label = 'Question',
+}: {
+  onSkip: () => void
+  label?: 'Question' | 'Step'
+}) {
   if (import.meta.env.VITE_ENABLE_PREVIEW_TEST_TOOLS !== 'true') return null
 
   return (
@@ -88,9 +94,9 @@ export function PreviewQuizSkipButton({ onSkip }: { onSkip: () => void }) {
         if (event.detail > 1) return
         onSkip()
       }}
-      aria-label="TEST: skip the current question"
+      aria-label={'TEST: skip the current ' + label.toLowerCase()}
     >
-      TEST — Skip Question
+      TEST — Skip {label}
     </button>
   )
 }

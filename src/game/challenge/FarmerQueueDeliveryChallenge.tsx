@@ -1,4 +1,4 @@
-import { CampaignChallengeFrame } from './CampaignChallengeFrame'
+import { CampaignChallengeFrame, PreviewQuizSkipButton } from './CampaignChallengeFrame'
 import { challengeStore, useChallengeState } from './challengeStore'
 import { getQueueDeliveryParcel, QUEUE_DELIVERY_MANIFEST } from './queueChallenge'
 import './arrayChallenge.css'
@@ -14,6 +14,14 @@ export function FarmerQueueDeliveryChallenge() {
   const front = challenge.currentQueue[0]
   const rear = challenge.currentQueue[challenge.currentQueue.length - 1]
   const nextParcel = QUEUE_DELIVERY_MANIFEST[challenge.deliveryLoadedCount]
+  const skipNextDeliveryStep = () => {
+    if (challenge.deliveryLoadedCount < QUEUE_DELIVERY_MANIFEST.length &&
+      challenge.currentQueue.length < challenge.queueCapacity) {
+      challengeStore.loadNextFarmerDeliveryParcel()
+    } else if (challenge.currentQueue.length > 0) {
+      challengeStore.dispatchFarmerDeliveryFront()
+    }
+  }
 
   return (
     <CampaignChallengeFrame
@@ -115,6 +123,9 @@ export function FarmerQueueDeliveryChallenge() {
             Dequeue FRONT · Dispatch parcel
           </button>
         </section>
+        {!challenge.isComplete && (
+          <PreviewQuizSkipButton label="Step" onSkip={skipNextDeliveryStep} />
+        )}
 
         {challenge.feedback && (
           <p className={'array-challenge-feedback' + (challenge.feedback.isError ? ' is-error' : ' is-success')} role="status" data-testid="farmer-delivery-feedback">

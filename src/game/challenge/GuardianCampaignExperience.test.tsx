@@ -97,6 +97,58 @@ afterEach(() => {
 })
 
 describe('later guardian mastery experience stages', () => {
+  it('uses TEST for one lesson page, quiz answer, and validated implementation step across all four topics', () => {
+    vi.stubEnv('VITE_ENABLE_PREVIEW_TEST_TOOLS', 'true')
+    completeThroughQueues()
+    const container = render(<GuardianCampaignExperience />)
+    const topics = ['linked-lists', 'searching', 'sorting', 'trees'] as const
+
+    for (const topic of topics) {
+      act(() => { expect(challengeStore.openGuardianCampaignExperience(topic)).toBe(true) })
+      expect(container.querySelector('[data-testid="preview-quiz-skip"]')?.textContent)
+        .toBe('TEST — Skip Step')
+
+      clickTestId(container, 'preview-quiz-skip')
+      expect(container.textContent).toContain('Lesson 2 of 2')
+      clickTestId(container, 'preview-quiz-skip')
+      expect(container.textContent).toContain('Question 1 of 3')
+
+      for (let question = 0; question < 3; question += 1) {
+        clickTestId(container, 'preview-quiz-skip')
+      }
+      expect(container.querySelector('[data-testid="guardian-exp-quiz-result"]')).not.toBeNull()
+      expect(container.querySelector('[data-testid="preview-quiz-skip"]')).toBeNull()
+      click(container, 'Start implementation challenge')
+
+      if (topic === 'linked-lists') {
+        const values = () => Array.from(container.querySelectorAll('.guardian-exp-node-list strong'))
+          .map((node) => node.textContent)
+        expect(values()).toEqual(['12', '7', '21'])
+        clickTestId(container, 'preview-quiz-skip')
+        expect(values()).toEqual(['7', '12', '21'])
+      } else if (topic === 'searching') {
+        clickTestId(container, 'preview-quiz-skip')
+        expect(container.textContent).toContain('Inspected index 0: 4.')
+      } else if (topic === 'sorting') {
+        clickTestId(container, 'preview-quiz-skip')
+        expect(container.querySelector('.guardian-exp-values')?.textContent).toBe('3751')
+      } else {
+        clickTestId(container, 'preview-quiz-skip')
+        expect(container.querySelector('.guardian-exp-tree-values')?.textContent).toContain('8')
+      }
+
+      let safety = 0
+      while (!container.querySelector('[data-testid="guardian-exp-success"]') && safety < 100) {
+        clickTestId(container, 'preview-quiz-skip')
+        safety += 1
+      }
+      expect(safety).toBeLessThan(100)
+      expect(container.querySelector('[data-testid="preview-quiz-skip"]')).toBeNull()
+      click(container, 'Complete guardian trial')
+      expect(QuestManager.getCampaign().topics[topic].status).toBe('completed')
+    }
+  })
+
   it('shows TEST only for active questions and preserves the implementation handoff', () => {
     vi.stubEnv('VITE_ENABLE_PREVIEW_TEST_TOOLS', 'true')
     completeThroughQueues()
@@ -105,7 +157,8 @@ describe('later guardian mastery experience stages', () => {
     })
     const container = render(<GuardianCampaignExperience />)
 
-    expect(container.querySelector('[data-testid="preview-quiz-skip"]')).toBeNull()
+    expect(container.querySelector('[data-testid="preview-quiz-skip"]')?.textContent)
+      .toBe('TEST — Skip Step')
     click(container, 'Next lesson')
     click(container, 'Start practice questions')
     expect(container.querySelector('[data-testid="preview-quiz-skip"]')).not.toBeNull()
@@ -119,7 +172,8 @@ describe('later guardian mastery experience stages', () => {
     expect(container.querySelector('[data-testid="preview-quiz-skip"]')).toBeNull()
     click(container, 'Start implementation challenge')
     expect(getNpcCampaignStage('linked-lists')).toBe('implement')
-    expect(container.querySelector('[data-testid="preview-quiz-skip"]')).toBeNull()
+    expect(container.querySelector('[data-testid="preview-quiz-skip"]')?.textContent)
+      .toBe('TEST — Skip Step')
     expect(container.textContent).toContain('Reconnect the nodes in this order')
   })
 

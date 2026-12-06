@@ -154,11 +154,12 @@ describe('Village Guide Arrays lesson and practice', () => {
     expect(container.querySelector('[data-testid="preview-quiz-skip"]')).not.toBeNull()
   })
 
-  it('shows TEST only on active practice questions and completes without opening the Workshop', () => {
+  it('shows TEST on lesson steps and active practice questions without opening the Workshop', () => {
     vi.stubEnv('VITE_ENABLE_PREVIEW_TEST_TOOLS', 'true')
     const container = render(<VillageGuideArraysLesson />)
 
-    expect(container.querySelector('[data-testid="preview-quiz-skip"]')).toBeNull()
+    expect(container.querySelector('[data-testid="preview-quiz-skip"]')?.textContent)
+      .toBe('TEST — Skip Step')
     startPractice(container)
     expect(container.textContent).toContain('Question 1 of 3')
     expect(container.querySelector('[data-testid="preview-quiz-skip"]')).not.toBeNull()
@@ -193,6 +194,27 @@ describe('Village Guide Arrays lesson and practice', () => {
 
     expect(container.textContent).toContain('Question 2 of 3')
     expect(container.querySelector('[data-testid="preview-quiz-skip"]')).not.toBeNull()
+  })
+
+  it('uses TEST to advance one lesson page at a time before opening practice', () => {
+    vi.stubEnv('VITE_ENABLE_PREVIEW_TEST_TOOLS', 'true')
+    const container = render(<VillageGuideArraysLesson />)
+
+    for (let page = 1; page <= 7; page += 1) {
+      const control = container.querySelector<HTMLButtonElement>('[data-testid="preview-quiz-skip"]')
+      expect(control?.textContent).toBe('TEST — Skip Step')
+      click(container, '[data-testid="preview-quiz-skip"]')
+      if (page < 7) {
+        expect(container.textContent).toContain(`${page + 1} / 7`)
+      } else {
+        expect(container.textContent).toContain('Question 1 of 3')
+        expect(challengeStore.getSnapshot().activeChallenge).toBe('village-guide-arrays')
+      }
+    }
+
+    expect(container.querySelector('[data-testid="preview-quiz-skip"]')?.textContent)
+      .toBe('TEST — Skip Question')
+    expect(challengeStore.getSnapshot().activeChallenge).not.toBe('array-manipulation-workshop')
   })
 
   it('preserves reduced hearts when TEST advances a question', () => {
@@ -245,7 +267,8 @@ describe('Village Guide Arrays lesson and practice', () => {
     vi.stubEnv('VITE_ENABLE_PREVIEW_TEST_TOOLS', 'true')
     const gameOver = audioEvents.playGameOverJingle
     const container = render(<VillageGuideArraysLesson />)
-    expect(container.querySelector('[data-testid="preview-quiz-skip"]')).toBeNull()
+    expect(container.querySelector('[data-testid="preview-quiz-skip"]')?.textContent)
+      .toBe('TEST — Skip Step')
     startPractice(container)
     expect(container.querySelector('[data-testid="preview-quiz-skip"]')).not.toBeNull()
 
