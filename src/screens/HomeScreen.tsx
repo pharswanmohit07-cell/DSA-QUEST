@@ -9,12 +9,14 @@ import { QuestManager } from '../game/quests/QuestManager'
 import homeReferenceUrl from '../../Home Screen.webp'
 import {
   muteHomeMusic,
+  preloadCutsceneMusic,
   setMusicVolume,
   startHomeMusic,
   stopAllMusic,
   unmuteHomeMusic,
 } from '../audio/music'
 import { readAudioSettings, SETTINGS_KEY } from '../audio/settingsDefaults'
+import { preloadOpeningMangaAssets } from '../game/story/openingMangaManifest'
 
 export type HomeScreenProps = {
   isAdmin?: boolean
@@ -64,6 +66,8 @@ export function HomeScreen({
     let idleHandle: number | undefined
     let fallbackTimer: number | undefined
     const prefetchMainScene = () => {
+      preloadOpeningMangaAssets()
+      preloadCutsceneMusic()
       void import('../game/scenes/MainScene').catch((error: unknown) => {
         console.warn('[DSA Quest] Background game-module prefetch skipped; it will load on demand.', error)
       })
@@ -75,13 +79,14 @@ export function HomeScreen({
       fallbackTimer = window.setTimeout(prefetchMainScene, 900)
     }
 
-    void import('../game/preloadGameAssets')
-      .then(({ preloadGameAssets }) => preloadGameAssets())
-      .then(() => import('../game/map/villageTilesetCache'))
-      .then(({ warmVillageTileExtrusionCache }) => warmVillageTileExtrusionCache())
-      .catch((error: unknown) => {
-        console.warn('[DSA Quest] Background asset prewarm skipped; game launch will retry preparation.', error)
-      })
+    void Promise.all([
+      import('../game/preloadGameAssets')
+        .then(({ preloadGameAssets }) => preloadGameAssets()),
+      import('../game/map/villageTilesetCache')
+        .then(({ warmVillageTileExtrusionCache }) => warmVillageTileExtrusionCache()),
+    ]).catch((error: unknown) => {
+      console.warn('[DSA Quest] Background asset prewarm skipped; game launch will retry preparation.', error)
+    })
 
     return () => {
       if (idleHandle !== undefined) idleWindow.cancelIdleCallback?.(idleHandle)

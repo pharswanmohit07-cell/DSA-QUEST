@@ -201,26 +201,37 @@ export function startAdventureMusic() {
   beginAdventureMusic()
 }
 
-/** Plays the richer full-length adventure track while the opening manga is active. */
-export function startCutsceneMusic() {
-  if (!musicEnabled) return
+function ensureCutsceneMusic() {
   if (!cutsceneMusic) {
     cutsceneMusic = new Audio(cutsceneMusicUrl)
     cutsceneMusic.loop = true
     cutsceneMusic.preload = 'auto'
     cutsceneMusic.load()
   }
-  if (activeTrack === 'cutscene' && !cutsceneMusic.paused) return
+  return cutsceneMusic
+}
+
+/** Warm the manga soundtrack before the player opens the story. */
+export function preloadCutsceneMusic() {
+  if (!musicEnabled) return
+  ensureCutsceneMusic()
+}
+
+/** Plays the richer full-length adventure track while the opening manga is active. */
+export function startCutsceneMusic() {
+  if (!musicEnabled) return
+  const soundtrack = ensureCutsceneMusic()
+  if (activeTrack === 'cutscene' && !soundtrack.paused) return
   stopFade()
   stopAdventureStart()
   activeTrack = 'cutscene'
   pauseAndReset(homeMusic)
   pauseAndReset(adventureMusic)
   pauseAndReset(knowledgeTrialMusic)
-  cutsceneMusic.loop = true
-  cutsceneMusic.volume = audibleMusicVolume(gameVolume())
-  cutsceneMusic.currentTime = 0
-  tryPlay(cutsceneMusic)
+  soundtrack.loop = true
+  soundtrack.volume = audibleMusicVolume(gameVolume())
+  soundtrack.currentTime = 0
+  tryPlay(soundtrack)
 }
 
 /** Uses the Peaceful track only while the Knowledge Scroll questions are open. */

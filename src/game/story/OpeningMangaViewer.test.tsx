@@ -110,11 +110,11 @@ describe('opening manga viewer', () => {
     expect(panels).toHaveLength(21)
     expect(panels.map((panel) => panel.filename))
       .toEqual(Array.from({ length: 21 }, (_, index) =>
-        `page-${String(index + 1).padStart(2, '0')}.jpg`,
+        `page-${String(index + 1).padStart(2, '0')}.webp`,
       ))
     expect(panels.map((panel) => panel.src))
       .toEqual(Array.from({ length: 21 }, (_, index) =>
-        `/assets/opening-manga/page-${String(index + 1).padStart(2, '0')}.jpg`,
+        `/assets/opening-manga/page-${String(index + 1).padStart(2, '0')}.webp`,
       ))
     expect(panels.every((panel) =>
       !panel.narration && !panel.dialogue && !panel.caption,
@@ -126,14 +126,14 @@ describe('opening manga viewer', () => {
     mountViewer(false)
 
     const image = host.querySelector<HTMLImageElement>('[data-page-number="1"] img')
-    expect(image?.getAttribute('src')).toBe('/assets/opening-manga/page-01.jpg')
+    expect(image?.getAttribute('src')).toBe('/assets/opening-manga/page-01.webp')
     expect(image?.getAttribute('alt')).toBe('Kramgram manga page 1')
     expect(host.querySelectorAll('.opening-manga-panel')).toHaveLength(1)
     expect(host.querySelector('.opening-manga-copy')).toBeNull()
 
     clickButton('Next page')
     const nextImage = host.querySelector<HTMLImageElement>('[data-page-number="2"] img')
-    expect(nextImage?.getAttribute('src')).toBe('/assets/opening-manga/page-02.jpg')
+    expect(nextImage?.getAttribute('src')).toBe('/assets/opening-manga/page-02.webp')
     expect(host.querySelector('.opening-manga-copy')).toBeNull()
   })
 

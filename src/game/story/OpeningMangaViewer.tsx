@@ -35,15 +35,11 @@ function sceneForPage(index: number) {
   return SCENES.find((scene) => index >= scene.range[0] && index <= scene.range[1]) ?? SCENES[0]
 }
 
-function optimizedImageSrc(src: string) {
-  return src.endsWith('.jpg') ? src.replace(/\.jpg$/i, '.webp') : src
-}
-
 function preloadPanels(panels: readonly OpeningMangaPanelData[]) {
   return panels.map((panel) => {
     const image = new Image()
     image.decoding = 'async'
-    image.src = optimizedImageSrc(panel.src)
+    image.src = panel.src
     return image
   })
 }
@@ -82,7 +78,6 @@ function MangaPageImage({
         </div>
       ) : (
         <picture className="opening-manga-art-picture">
-          {panel.src.endsWith('.jpg') && <source type="image/webp" srcSet={optimizedImageSrc(panel.src)} />}
           <img
             className="opening-manga-art"
             src={panel.src}
