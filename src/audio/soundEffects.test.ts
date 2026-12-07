@@ -38,6 +38,15 @@ class FakeAudio {
     this.listeners.set(type, listeners)
   }
 
+  removeEventListener(type: string, listener: () => void) {
+    const listeners = this.listeners.get(type) ?? []
+    this.listeners.set(type, listeners.filter((candidate) => candidate !== listener))
+  }
+
+  listenerCount(type: string) {
+    return this.listeners.get(type)?.length ?? 0
+  }
+
   finish() {
     this.paused = true
     for (const listener of this.listeners.get('ended') ?? []) listener()
@@ -228,6 +237,21 @@ describe('game sound effects', () => {
     expect(audio?.currentTime).toBe(0)
     expect(adventure.volume).toBeCloseTo(0.5)
     expect(onPlaybackStart).toHaveBeenCalledOnce()
+  })
+
+  it('removes interrupted cutscene listeners so repeated reveals do not retain stale callbacks', async () => {
+    const sounds = await loadEffects()
+    sounds.playCutsceneJingle()
+    const audio = FakeAudio.instances[0]
+    const endedListeners = audio?.listenerCount('ended') ?? 0
+    const errorListeners = audio?.listenerCount('error') ?? 0
+    expect(endedListeners).toBeGreaterThan(0)
+    expect(errorListeners).toBeGreaterThan(0)
+
+    sounds.stopSoundEffects()
+
+    expect(audio?.listenerCount('ended')).toBe(0)
+    expect(audio?.listenerCount('error')).toBe(1)
   })
 
   it('still starts cutscene choreography when effects are muted', async () => {

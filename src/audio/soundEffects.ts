@@ -103,6 +103,7 @@ let releaseActiveEffectDuck: (() => void) | null = null
 let preloadedCutsceneAudio: HTMLAudioElement | null = null
 let activeCutsceneEffect: HTMLAudioElement | null = null
 let releaseActiveCutsceneDuck: (() => void) | null = null
+let removeActiveCutsceneListeners: (() => void) | null = null
 let cutscenePlaybackId = 0
 let activeCutscenePlaybackId: number | null = null
 
@@ -138,9 +139,12 @@ function stopActiveCutsceneEffect() {
   cutscenePlaybackId += 1
   const audio = activeCutsceneEffect
   const releaseMusicDuck = releaseActiveCutsceneDuck
+  const removeListeners = removeActiveCutsceneListeners
   activeCutsceneEffect = null
   activeCutscenePlaybackId = null
   releaseActiveCutsceneDuck = null
+  removeActiveCutsceneListeners = null
+  removeListeners?.()
   audio?.pause()
   if (audio) {
     try {
@@ -249,9 +253,20 @@ export function playCutsceneJingle(onEventStart?: () => void) {
   releaseActiveCutsceneDuck = releaseMusicDuck
 
   let released = false
+  const onEnded = () => release()
+  const onError = () => {
+    if (preloadedCutsceneAudio === audio) preloadedCutsceneAudio = null
+    release()
+  }
+  removeActiveCutsceneListeners = () => {
+    audio.removeEventListener('ended', onEnded)
+    audio.removeEventListener('error', onError)
+  }
   const release = () => {
     if (released) return
     released = true
+    removeActiveCutsceneListeners?.()
+    removeActiveCutsceneListeners = null
     if (activeCutsceneEffect === audio && activeCutscenePlaybackId === playbackId) {
       activeCutsceneEffect = null
       activeCutscenePlaybackId = null
@@ -260,11 +275,8 @@ export function playCutsceneJingle(onEventStart?: () => void) {
     releaseMusicDuck()
   }
 
-  audio.addEventListener('ended', release, { once: true })
-  audio.addEventListener('error', () => {
-    if (preloadedCutsceneAudio === audio) preloadedCutsceneAudio = null
-    release()
-  }, { once: true })
+  audio.addEventListener('ended', onEnded, { once: true })
+  audio.addEventListener('error', onError, { once: true })
 
   // Skip an unbuffered cue rather than letting it arrive after its reveal.
   if (audio.readyState < 2) {
