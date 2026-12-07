@@ -1,7 +1,7 @@
 import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { ArrayManipulationWorkshop } from './ArrayManipulationWorkshop'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ArrayManipulationWorkshop } from './ArrayManipulationWorkshop.tsx'
 import { challengeStore } from './challengeStore'
 import { clearArraysCampaignStage } from '../quests/arraysCampaignStages'
 import { QuestManager } from '../quests/QuestManager'
@@ -88,6 +88,7 @@ afterEach(() => {
   challengeStore.closeChallenge(false)
   clearArraysCampaignStage()
   localStorage.clear()
+  vi.unstubAllEnvs()
   QuestManager.reset()
 })
 
@@ -179,6 +180,26 @@ describe('Interactive Array Manipulation Workshop', () => {
     expect(QuestManager.getCampaign().topics.arrays.status).toBe('completed')
   })
 
+  it('uses TEST for valid workshop operations and preserves the resulting arrays', () => {
+    vi.stubEnv('VITE_ENABLE_PREVIEW_TEST_TOOLS', 'true')
+    const container = render(<ArrayManipulationWorkshop />)
+
+    expect(container.querySelector('[data-testid="preview-quiz-skip"]')?.textContent)
+      .toBe('TEST — Skip Step')
+    click(container, '[data-testid="preview-quiz-skip"]')
+    expect(currentArray(container)).toEqual([10, 20, 30])
+    expect(container.textContent).toContain('Change a Value')
+
+    for (let operation = 0; operation < 6; operation += 1) {
+      click(container, '[data-testid="preview-quiz-skip"]')
+    }
+
+    expect(container.querySelector('[data-testid="arrays-mastered"]')).not.toBeNull()
+    expect(challengeStore.getSnapshot().arrayWorkshopValues).toEqual([5, 12, 15, 30, 35])
+    expect(challengeStore.getSnapshot().incorrectOperations).toBe(0)
+    expect(container.querySelector('[data-testid="preview-quiz-skip"]')).toBeNull()
+    expect(container.querySelector('[data-testid="workshop-finish"]')).not.toBeNull()
+  })
 
   it('shows separate reference arrays instead of spelling out the answer in the task sentence', () => {
     const container = render(<ArrayManipulationWorkshop />)

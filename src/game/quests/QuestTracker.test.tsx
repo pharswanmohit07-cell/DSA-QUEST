@@ -7,6 +7,7 @@ import { isInsideNorthernSnowfieldTrigger } from './northernSnowfieldTrigger'
 import { migrateCampaignSave } from './saveMigration'
 import type { CampaignSave, LegacyQuestSave } from './questTypes'
 import { setArraysCampaignStage } from './arraysCampaignStages'
+import { getNpcCampaignStage, setNpcCampaignStage } from './npcCampaignStages'
 import { claimKnowledgeScroll } from './knowledgeScrolls'
 import { clearRelicCollection, resetRelicCollectionCache } from './relicInventory'
 
@@ -507,6 +508,124 @@ describe('Village Guide Arrays quest handoff', () => {
 
     expect(container.textContent).toContain('Samurai — Stack Operations')
     expect(container.textContent).not.toContain('Arrays Knowledge Scroll')
+  })
+
+  it('advances through all later topics and displays a 7/7 completion state', () => {
+    completeFreshOldManGateQuest()
+    const completedTopics = [
+      'arrays',
+      'stack-operations',
+      'queues',
+      'linked-lists',
+      'searching',
+      'sorting',
+      'trees',
+    ] as const
+    const expectedTitles = [
+      'Village Guide — Arrays',
+      'Samurai — Stack Operations',
+      'Farmer — Queues',
+      'Monk — Linked Lists',
+      'Merchant — Searching',
+      'Red Ninja — Sorting',
+      'Shaman — Trees',
+    ]
+
+    const container = render(<QuestTracker />)
+    openTracker(container)
+    expect(container.textContent).toContain(expectedTitles[0])
+
+    for (let index = 0; index < completedTopics.length; index += 1) {
+      const topic = completedTopics[index]
+      act(() => {
+        expect(QuestManager.startTopic(topic)).toBe(true)
+        expect(QuestManager.completeTopic(topic, {
+          passed: true,
+          masteryGrade: 'A',
+          hintsUsed: 0,
+        })).toBe(true)
+        if (topic === 'arrays') setArraysCampaignStage('complete')
+        if (topic !== 'arrays') setNpcCampaignStage(topic, 'complete')
+      })
+      if (index < completedTopics.length - 1) {
+        expect(container.textContent).toContain(expectedTitles[index + 1])
+      }
+    }
+
+    expect(container.textContent).toContain('All Seven Topics Mastered')
+    expect(container.textContent).toContain('All seven DSA topics have been mastered.')
+    expect(container.querySelector('[aria-label="Quest progress 3 / 3"]')).not.toBeNull()
+    expect(container.textContent).toContain('9 completed')
+  })
+
+  it('updates all later topic stages live without remounting', () => {
+    completeFreshOldManGateQuest()
+    for (const topic of ['arrays', 'stack-operations', 'queues'] as const) {
+      expect(QuestManager.startTopic(topic)).toBe(true)
+      expect(QuestManager.completeTopic(topic, {
+        passed: true,
+        masteryGrade: 'A',
+        hintsUsed: 0,
+      })).toBe(true)
+    }
+
+    const container = render(<QuestTracker />)
+    openTracker(container)
+    expect(container.textContent).toContain('Monk — Linked Lists')
+
+    act(() => setNpcCampaignStage('linked-lists', 'practice'))
+    expect(container.querySelector('[aria-label="Quest progress 1 / 3"]')).not.toBeNull()
+    expect(container.textContent).toContain('Complete the three Linked Lists practice questions.')
+
+    act(() => setNpcCampaignStage('linked-lists', 'implement'))
+    expect(container.querySelector('[aria-label="Quest progress 2 / 3"]')).not.toBeNull()
+
+    act(() => {
+      QuestManager.startTopic('linked-lists')
+      QuestManager.completeTopic('linked-lists', { passed: true, masteryGrade: 'A', hintsUsed: 0 })
+      setNpcCampaignStage('linked-lists', 'complete')
+    })
+    expect(container.textContent).toContain('Merchant — Searching')
+
+    act(() => setNpcCampaignStage('searching', 'practice'))
+    expect(container.textContent).toContain('Complete the three Searching practice questions.')
+
+    act(() => {
+      QuestManager.startTopic('searching')
+      QuestManager.completeTopic('searching', { passed: true, masteryGrade: 'A', hintsUsed: 0 })
+      setNpcCampaignStage('searching', 'complete')
+    })
+    expect(container.textContent).toContain('Red Ninja — Sorting')
+
+    act(() => setNpcCampaignStage('sorting', 'implement'))
+    expect(container.textContent).toContain('Complete the guided and independent Bubble Sort trials.')
+
+    act(() => {
+      QuestManager.startTopic('sorting')
+      QuestManager.completeTopic('sorting', { passed: true, masteryGrade: 'A', hintsUsed: 0 })
+      setNpcCampaignStage('sorting', 'complete')
+    })
+    expect(container.textContent).toContain('Shaman — Trees')
+
+    act(() => setNpcCampaignStage('trees', 'practice'))
+    expect(container.textContent).toContain('Complete the three Trees practice questions.')
+  })
+
+  it('preserves incomplete NPC stages and does not count relic-only progress as mastery', () => {
+    completeFreshOldManGateQuest()
+    for (const topic of ['arrays', 'stack-operations', 'queues'] as const) {
+      expect(QuestManager.startTopic(topic)).toBe(true)
+      expect(QuestManager.completeTopic(topic, { passed: true, masteryGrade: 'A', hintsUsed: 0 })).toBe(true)
+    }
+    setNpcCampaignStage('linked-lists', 'implement')
+    claimKnowledgeScroll('arrays')
+
+    const container = render(<QuestTracker />)
+    openTracker(container)
+
+    expect(container.textContent).toContain('Monk — Linked Lists')
+    expect(container.querySelector('[aria-label="Quest progress 2 / 3"]')).not.toBeNull()
+    expect(getNpcCampaignStage('linked-lists')).toBe('implement')
   })
 })
 

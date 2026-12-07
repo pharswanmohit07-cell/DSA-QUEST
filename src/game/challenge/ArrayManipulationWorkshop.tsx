@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { challengeStore, useChallengeState } from './challengeStore'
+import { PreviewQuizSkipButton } from './CampaignChallengeFrame'
 import { ARRAY_WORKSHOP_STEPS, type ArrayWorkshopOperation } from './arrayManipulationWorkshop'
 import './arrayManipulationWorkshop.css'
 
@@ -38,6 +39,31 @@ export function ArrayManipulationWorkshop() {
     ? (['update', 'insert', 'append'] as const)
     : (Object.keys(OPERATION_LABELS) as ArrayWorkshopOperation['type'][])
 
+  const applyOperation = (candidate: ArrayWorkshopOperation) => {
+    const accepted = challengeStore.executeArrayWorkshopOperation(candidate)
+    if (!accepted) return
+
+    const successFeedback = challengeStore.getSnapshot().feedback
+    setSuccessNotice(successFeedback && !successFeedback.isError ? successFeedback.message : null)
+    challengeStore.clearArrayWorkshopFeedback()
+    setOperation('')
+    setSelectedIndex(null)
+    setValueInput('')
+    setHintVisible(false)
+
+    const snapshot = challengeStore.getSnapshot()
+    if (snapshot.isComplete && snapshot.arrayWorkshopStepIndex === ARRAY_WORKSHOP_STEPS.length) {
+      const result = challengeStore.completeArraysWorkshop()
+      if (result.completed) {
+        setCompletion({ firstCompletion: result.firstCompletion })
+      } else {
+        challengeStore.recordArrayWorkshopInvalidAction(
+          'The workshop could not confirm your campaign reward. Your progress is saved; try again.',
+        )
+      }
+    }
+  }
+
   const runOperation = () => {
     if (!step) return
     if (!operation) {
@@ -70,28 +96,12 @@ export function ArrayManipulationWorkshop() {
           ? { type: operation, value }
           : { type: operation, index: selectedIndex as number, value }
 
-    const accepted = challengeStore.executeArrayWorkshopOperation(candidate)
-    if (!accepted) return
+    applyOperation(candidate)
+  }
 
-    const successFeedback = challengeStore.getSnapshot().feedback
-    setSuccessNotice(successFeedback && !successFeedback.isError ? successFeedback.message : null)
-    challengeStore.clearArrayWorkshopFeedback()
-    setOperation('')
-    setSelectedIndex(null)
-    setValueInput('')
-    setHintVisible(false)
-
-    const snapshot = challengeStore.getSnapshot()
-    if (snapshot.isComplete && snapshot.arrayWorkshopStepIndex === ARRAY_WORKSHOP_STEPS.length) {
-      const result = challengeStore.completeArraysWorkshop()
-      if (result.completed) {
-        setCompletion({ firstCompletion: result.firstCompletion })
-      } else {
-        challengeStore.recordArrayWorkshopInvalidAction(
-          'The workshop could not confirm your campaign reward. Your progress is saved; try again.',
-        )
-      }
-    }
+  const skipNextOperation = () => {
+    const expected = step?.operations[challenge.arrayWorkshopOperationIndex]
+    if (expected) applyOperation(expected)
   }
 
   const clearPreviousFeedback = () => {
@@ -299,6 +309,7 @@ export function ArrayManipulationWorkshop() {
               <button type="button" className="array-workshop-primary" data-testid="workshop-run" onClick={runOperation}>
                 Run operation
               </button>
+              <PreviewQuizSkipButton label="Step" onSkip={skipNextOperation} />
             </div>
 
             <div className="array-workshop-footer">

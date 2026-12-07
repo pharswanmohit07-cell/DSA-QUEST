@@ -5,6 +5,8 @@ import type { QuestRecord } from './questTypes'
 import { ARRAYS_CAMPAIGN_STAGE_EVENT, getArraysCampaignStage } from './arraysCampaignStages'
 import { getNpcCampaignStage, NPC_CAMPAIGN_STAGE_EVENT } from './npcCampaignStages'
 import { QuestHudTutorial } from './QuestHudTutorial'
+import { CAMPAIGN_TOPICS } from './campaignDefinitions'
+import type { CampaignTopicId } from './questTypes'
 import './questTracker.css'
 
 const UNREAD_QUEST_STORAGE_KEY = 'dsa-quest-unread-v1'
@@ -50,6 +52,84 @@ const STATUS_LABEL: Record<QuestRecord['status'], string> = {
   failed: 'Failed',
 }
 
+const CAMPAIGN_TOPIC_METADATA: Record<CampaignTopicId, {
+  guardianName: string
+  questId: string
+  objective: Record<'learn' | 'practice' | 'implement', string>
+  description: string
+}> = {
+  arrays: {
+    guardianName: 'Village Guide',
+    questId: 'arrays-1-village-guide',
+    objective: {
+      learn: 'Speak to the Village Guide and learn the foundations of arrays.',
+      practice: 'Complete the three guided Arrays practice questions.',
+      implement: 'Complete the interactive Array Manipulation Workshop.',
+    },
+    description: 'Learn, practise, and implement array operations with the Village Guide.',
+  },
+  'stack-operations': {
+    guardianName: 'Samurai',
+    questId: 'stack-operations-samurai',
+    objective: {
+      learn: 'Visit the Samurai in the eastern dojo and learn how stacks work.',
+      practice: 'Complete the three Stack Operations practice questions.',
+      implement: 'Complete the Dojo Scroll Tower implementation trial.',
+    },
+    description: 'Learn LIFO, practise stack operations, and prove your skill in the Scroll Tower.',
+  },
+  queues: {
+    guardianName: 'Farmer',
+    questId: 'queues-farmer',
+    objective: {
+      learn: 'Visit the Farmer and learn FIFO, FRONT, REAR, enqueue and dequeue.',
+      practice: 'Complete the guided Queue practice and three-question knowledge check.',
+      implement: 'Complete the independent five-parcel delivery route.',
+    },
+    description: 'Learn FIFO, practise the supply line, and restore the Farmer’s village deliveries.',
+  },
+  'linked-lists': {
+    guardianName: 'Monk',
+    questId: 'linked-lists-monk',
+    objective: {
+      learn: 'Visit the Monk and learn linked nodes, head pointers, and next links.',
+      practice: 'Complete the three Linked Lists practice questions.',
+      implement: 'Reconnect the linked nodes and complete the independent chain trial.',
+    },
+    description: 'Learn linked nodes, practise pointer reasoning, and rebuild the Living Chain.',
+  },
+  searching: {
+    guardianName: 'Merchant',
+    questId: 'searching-merchant',
+    objective: {
+      learn: 'Visit the Merchant and learn linear search and sorted binary search.',
+      practice: 'Complete the three Searching practice questions.',
+      implement: 'Find the parcels using linear and binary search.',
+    },
+    description: 'Learn both search strategies and complete the Merchant’s parcel search.',
+  },
+  sorting: {
+    guardianName: 'Red Ninja',
+    questId: 'sorting-red-ninja',
+    objective: {
+      learn: 'Visit the Red Ninja and learn adjacent comparisons and Bubble Sort.',
+      practice: 'Complete the three Sorting practice questions.',
+      implement: 'Complete the guided and independent Bubble Sort trials.',
+    },
+    description: 'Learn Bubble Sort, practise adjacent swaps, and restore the correct order.',
+  },
+  trees: {
+    guardianName: 'Shaman',
+    questId: 'trees-shaman',
+    objective: {
+      learn: 'Visit the Shaman and learn binary search trees and traversal orders.',
+      practice: 'Complete the three Trees practice questions.',
+      implement: 'Build the shrine tree and complete preorder, inorder, and postorder traversal.',
+    },
+    description: 'Learn tree structure, practise traversal order, and complete the shrine trial.',
+  },
+}
+
 /** Quest details stay hidden behind a compact HUD button until requested. */
 export function QuestTracker() {
   const { quests, activeQuest, xp, northernSnowfieldScouting, villageTrainingRoute, campaign } = useQuestState()
@@ -70,29 +150,26 @@ export function QuestTracker() {
   const oldManGateComplete = quests.some((quest) =>
     quest.id === 'array-sorting-challenge' && quest.status === 'completed',
   )
-  const arraysStatus = campaign.topics.arrays.status
-  const stackStatus = campaign.topics['stack-operations'].status
-  const queuesStatus = campaign.topics.queues.status
   const showMainCampaign = oldManGateComplete
   const arraysStage = getArraysCampaignStage()
+  const npcStages = {
+    'linked-lists': getNpcCampaignStage('linked-lists'),
+    searching: getNpcCampaignStage('searching'),
+    sorting: getNpcCampaignStage('sorting'),
+    trees: getNpcCampaignStage('trees'),
+  }
   const stackStage = getNpcCampaignStage('stack-operations')
   const queuesStage = getNpcCampaignStage('queues')
-  const mainCampaignTopic = !showMainCampaign
-    ? null
-    : arraysStatus !== 'completed'
-      ? 'arrays' as const
-      : stackStatus !== 'completed'
-        ? 'stack-operations' as const
-        : queuesStatus !== 'completed'
-          ? 'queues' as const
-          : 'queues' as const
-  const mainCampaignQuestId = mainCampaignTopic === 'arrays'
-    ? 'arrays-1-village-guide'
-    : mainCampaignTopic === 'stack-operations'
-      ? 'stack-operations-samurai'
-      : mainCampaignTopic === 'queues'
-        ? 'queues-farmer'
-        : null
+  const currentTopicDefinition = showMainCampaign
+    ? CAMPAIGN_TOPICS.find((topic) => campaign.topics[topic.id].status !== 'completed') ?? null
+    : null
+  const mainCampaignTopic = currentTopicDefinition?.id ?? null
+  const allTopicsComplete = showMainCampaign && mainCampaignTopic === null
+  const mainCampaignQuestId = allTopicsComplete
+    ? 'all-dsa-topics-complete'
+    : mainCampaignTopic
+      ? CAMPAIGN_TOPIC_METADATA[mainCampaignTopic].questId
+      : null
   const [hasNewQuest, setHasNewQuest] = useState(() => {
     try {
       return localStorage.getItem(UNREAD_QUEST_STORAGE_KEY) === 'true'
@@ -158,61 +235,51 @@ export function QuestTracker() {
     ? arraysStage
     : mainCampaignTopic === 'stack-operations'
       ? stackStage
-      : queuesStage
+      : mainCampaignTopic === 'queues'
+        ? queuesStage
+        : mainCampaignTopic
+          ? npcStages[mainCampaignTopic]
+          : 'complete'
   const mainCampaignProgress = mainCampaignTopic
     ? currentTopicStatus === 'completed' ? 3 : stageIndex(currentTopicStage)
-    : 0
+    : allTopicsComplete ? 3 : 0
 
-  const mainCampaignQuest = mainCampaignTopic === 'arrays'
+  const mainCampaignQuest = allTopicsComplete
     ? {
-        id: 'arrays-1-village-guide',
-        title: 'Village Guide — Arrays',
-        status: 'active' as const,
-        objective: arraysStage === 'learn'
-          ? 'Speak to the Village Guide and learn the foundations of arrays.'
-          : arraysStage === 'practice'
-            ? 'Complete the three guided Arrays practice questions.'
-            : 'Complete the interactive Array Manipulation Workshop.',
-        description: 'Learn, practise, and implement array operations with the Village Guide.',
+        id: 'all-dsa-topics-complete',
+        title: 'All Seven Topics Mastered',
+        status: 'completed' as const,
+        objective: 'All seven DSA topics have been mastered.',
+        description: 'Seven of seven main campaign topics are complete. Optional Relic Journal collection remains independent.',
         requires: [],
       }
-    : mainCampaignTopic === 'stack-operations'
-      ? {
-          id: 'stack-operations-samurai',
-          title: 'Samurai — Stack Operations',
-          status: 'active' as const,
-          objective: stackStage === 'learn'
-            ? 'Visit the Samurai in the eastern dojo and learn how stacks work.'
-            : stackStage === 'practice'
-              ? 'Complete the three Stack Operations practice questions.'
-              : 'Complete the Dojo Scroll Tower implementation trial.',
-          description: 'Learn LIFO, practise stack operations, and prove your skill in the Scroll Tower.',
-          requires: [],
-        }
-      : mainCampaignTopic === 'queues'
-        ? {
-            id: 'queues-farmer',
-            title: 'Farmer — Queues',
-            status: queuesStatus === 'completed' ? 'completed' as const : 'active' as const,
-            objective: queuesStatus === 'completed'
-              ? 'Queues mastered. The first four main-campaign guardians are complete.'
-              : queuesStage === 'learn'
-                ? 'Visit the Farmer and learn FIFO, FRONT, REAR, enqueue and dequeue.'
-                : queuesStage === 'practice'
-                  ? 'Complete the guided Queue practice and three-question knowledge check.'
-                  : 'Complete the independent five-parcel delivery route.',
-            description: 'Learn FIFO, practise the supply line, and restore the Farmer’s village deliveries.',
+    : mainCampaignTopic
+      ? (() => {
+          const metadata = CAMPAIGN_TOPIC_METADATA[mainCampaignTopic]
+          const definition = CAMPAIGN_TOPICS.find((topic) => topic.id === mainCampaignTopic)!
+          const stage = currentTopicStage as 'learn' | 'practice' | 'implement' | 'complete'
+          return {
+            id: metadata.questId,
+            title: `${metadata.guardianName} — ${definition.displayName}`,
+            status: 'active' as const,
+            objective: stage === 'practice'
+              ? metadata.objective.practice
+              : stage === 'implement'
+                ? metadata.objective.implement
+                : metadata.objective.learn,
+            description: metadata.description,
             requires: [],
           }
-        : null
+        })()
+      : null
 
   const currentQuest = showMainCampaign
     ? mainCampaignQuest!
     : activeQuest ?? [...quests].reverse().find((quest) => quest.status === 'completed') ?? quests[0]
   const completedCount = quests.filter((quest) => quest.status === 'completed').length
-  const completedTopicCount = Number(arraysStatus === 'completed') +
-    Number(stackStatus === 'completed') +
-    Number(queuesStatus === 'completed')
+  const completedTopicCount = CAMPAIGN_TOPICS.filter(
+    (topic) => campaign.topics[topic.id].status === 'completed',
+  ).length
   const completedPrimaryCount = completedCount + completedTopicCount
   const gateIntroCompleted = quests.some((quest) =>
     quest.id === 'speak-with-elder' && quest.status === 'completed',

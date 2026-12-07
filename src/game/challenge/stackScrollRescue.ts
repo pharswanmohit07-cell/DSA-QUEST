@@ -48,6 +48,65 @@ export function createStackScrollRescueState(): StackScrollRescueState {
   return createRound(0)
 }
 
+export function getNextStackScrollRescueMove(state: StackScrollRescueState): StackScrollRescueMove | null {
+  if (state.completed || state.roundComplete || state.failed) return null
+
+  const start = Array<string>(state.scrollCount).fill('')
+  const towers: StackTowerId[] = ['A', 'B', 'C']
+  for (const tower of towers) {
+    for (const scroll of state.towers[tower]) {
+      start[scroll - 1] = tower
+    }
+  }
+  const startKey = start.join('')
+  const goalKey = 'C'.repeat(state.scrollCount)
+  if (startKey === goalKey) return null
+
+  const previous = new Map<string, { key: string; move: StackScrollRescueMove }>()
+  const queue = [startKey]
+  previous.set(startKey, { key: startKey, move: { from: 'A', to: 'A' } })
+
+  for (let cursor = 0; cursor < queue.length && !previous.has(goalKey); cursor += 1) {
+    const key = queue[cursor]
+    if (key === undefined) continue
+    const positions = [...key] as StackTowerId[]
+    const topByTower: Record<StackTowerId, number> = { A: Infinity, B: Infinity, C: Infinity }
+    positions.forEach((tower, index) => {
+      topByTower[tower] = Math.min(topByTower[tower], index + 1)
+    })
+
+    for (const from of towers) {
+      const movingScroll = topByTower[from]
+      if (!Number.isFinite(movingScroll)) continue
+      for (const to of towers) {
+        if (from === to) continue
+        const targetTop = topByTower[to]
+        if (Number.isFinite(targetTop) && movingScroll > targetTop) continue
+        const nextPositions = [...positions]
+        nextPositions[movingScroll - 1] = to
+        const nextKey = nextPositions.join('')
+        if (previous.has(nextKey)) continue
+        previous.set(nextKey, { key, move: { from, to } })
+        queue.push(nextKey)
+      }
+    }
+  }
+
+  if (!previous.has(goalKey)) return null
+  let cursor = goalKey
+  let nextMove: StackScrollRescueMove | null = null
+  let remainingMoveCount = 0
+  while (cursor !== startKey) {
+    const entry = previous.get(cursor)
+    if (!entry || entry.key === cursor) return null
+    nextMove = entry.move
+    cursor = entry.key
+    remainingMoveCount += 1
+  }
+  if (remainingMoveCount > state.moveBudget - state.moveCount) return null
+  return nextMove
+}
+
 function reject(state: StackScrollRescueState, message: string, failed = false): StackScrollRescueState {
   return {
     ...state,

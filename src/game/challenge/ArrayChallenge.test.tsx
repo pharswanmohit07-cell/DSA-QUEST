@@ -1,6 +1,6 @@
 import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ArrayChallenge } from './ArrayChallenge'
 import { challengeStore, registerChallengeSceneBridge } from './challengeStore'
 
@@ -43,6 +43,7 @@ afterEach(() => {
   challengeStore.closeChallenge(false)
   unregisterBridge?.()
   unregisterBridge = undefined
+  vi.unstubAllEnvs()
 })
 
 describe('Old Man gate puzzle UI', () => {
@@ -92,5 +93,31 @@ describe('Old Man gate puzzle UI', () => {
     expect(resumeCalls).toEqual([
       { challengeId: 'array-stack-operations', completedSuccessfully: true },
     ])
+  })
+
+  it('uses TEST for one expected gate stack operation at a time without continuing automatically', () => {
+    vi.stubEnv('VITE_ENABLE_PREVIEW_TEST_TOOLS', 'true')
+    challengeStore.openChallenge('array-stack-operations', [
+      { type: 'push', value: 5 },
+      { type: 'push', value: 8 },
+      { type: 'pop' },
+      { type: 'push', value: 3 },
+    ])
+    const container = mount(<ArrayChallenge />)
+
+    expect(container.querySelector('[data-testid="preview-quiz-skip"]')?.textContent)
+      .toBe('TEST — Skip Step')
+    click(container, '[data-testid="preview-quiz-skip"]')
+    expect(challengeStore.getSnapshot().completedOps).toHaveLength(1)
+    expect(challengeStore.getSnapshot().currentStack).toEqual([5])
+    expect(container.querySelector('[data-testid="preview-quiz-skip"]')).not.toBeNull()
+
+    click(container, '[data-testid="preview-quiz-skip"]')
+    click(container, '[data-testid="preview-quiz-skip"]')
+    click(container, '[data-testid="preview-quiz-skip"]')
+    expect(container.querySelector('[data-testid="gate-opened-popup"]')).not.toBeNull()
+    expect(container.querySelector('[data-testid="preview-quiz-skip"]')).toBeNull()
+    expect(challengeStore.getSnapshot().activeChallenge).toBe('array-stack-operations')
+    expect(container.querySelector('[data-testid="challenge-continue"]')).not.toBeNull()
   })
 })

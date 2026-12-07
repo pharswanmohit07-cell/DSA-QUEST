@@ -1,10 +1,10 @@
 import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { QuizChallenge } from './QuizChallenge'
 import { challengeStore } from './challengeStore'
 import { QuestManager } from '../quests/QuestManager'
-import { hasKnowledgeScroll } from '../quests/knowledgeScrolls'
+import { clearKnowledgeScrolls, hasKnowledgeScroll } from '../quests/knowledgeScrolls'
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 
@@ -43,7 +43,9 @@ function unlockStackTopic() {
 beforeEach(() => {
   challengeStore.closeChallenge(false)
   localStorage.clear()
+  vi.unstubAllEnvs()
   QuestManager.reset()
+  clearKnowledgeScrolls()
 })
 
 afterEach(() => {
@@ -53,6 +55,8 @@ afterEach(() => {
   host = undefined
   challengeStore.closeChallenge(false)
   localStorage.clear()
+  clearKnowledgeScrolls()
+  vi.unstubAllEnvs()
 })
 
 describe('Stack Knowledge Scroll playable trial', () => {
@@ -105,5 +109,32 @@ describe('Stack Knowledge Scroll playable trial', () => {
     expect(hasKnowledgeScroll('stack-operations')).toBe(false)
     click(container, '[data-testid="stack-scroll-claim"]')
     expect(hasKnowledgeScroll('stack-operations')).toBe(true)
+  })
+
+  it('uses one legal TEST move at a time and leaves round transitions and claiming manual', () => {
+    vi.stubEnv('VITE_ENABLE_PREVIEW_TEST_TOOLS', 'true')
+    unlockStackTopic()
+    challengeStore.openChallenge('stack-knowledge-scroll')
+    const container = render(<QuizChallenge />)
+
+    for (const scrollCount of [3, 4, 5]) {
+      expect(container.querySelector('[data-testid="preview-quiz-skip"]')?.textContent)
+        .toBe('TEST — Skip Step')
+      while (
+        !container.querySelector('[data-testid="stack-scroll-round-complete"]') &&
+        !container.querySelector('[data-testid="stack-scroll-success"]')
+      ) {
+        click(container, '[data-testid="preview-quiz-skip"]')
+      }
+      expect(container.querySelector('[data-testid="preview-quiz-skip"]')).toBeNull()
+      if (scrollCount < 5) {
+        click(container, '[data-testid="stack-scroll-next-round"]')
+      }
+    }
+
+    expect(container.querySelector('[data-testid="stack-scroll-success"]')).not.toBeNull()
+    expect(container.querySelector('[data-testid="preview-quiz-skip"]')).toBeNull()
+    expect(container.querySelector('[data-testid="stack-scroll-claim"]')).not.toBeNull()
+    expect(hasKnowledgeScroll('stack-operations')).toBe(false)
   })
 })

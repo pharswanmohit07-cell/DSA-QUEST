@@ -1,8 +1,8 @@
 import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { QuizChallenge } from './QuizChallenge'
-import { QueueChallenge } from './QueueChallenge'
+import { QueueChallenge } from './QueueChallenge.tsx'
 import { challengeStore } from './challengeStore'
 import { QUEUE_SUPPLY_STEPS } from './queueChallenge'
 import { QuestManager } from '../quests/QuestManager'
@@ -56,6 +56,7 @@ beforeEach(() => {
   challengeStore.closeChallenge(false)
   localStorage.clear()
   QuestManager.reset()
+  vi.unstubAllEnvs()
 })
 
 afterEach(() => {
@@ -65,9 +66,70 @@ afterEach(() => {
   host = undefined
   challengeStore.closeChallenge(false)
   localStorage.clear()
+  vi.unstubAllEnvs()
 })
 
 describe('Farmer Queue campaign', () => {
+  it('advances one lesson page and one guided queue action per TEST click', () => {
+    vi.stubEnv('VITE_ENABLE_PREVIEW_TEST_TOOLS', 'true')
+    unlockEarlierTopics()
+    const container = render(
+      <>
+        <QuizChallenge />
+        <QueueChallenge />
+      </>,
+    )
+    act(() => { expect(challengeStore.openFarmerQueueLesson()).toBe(true) })
+
+    click(container, '[data-testid="preview-quiz-skip"]')
+    expect(container.textContent).toContain('Enqueue at the REAR')
+    click(container, '[data-testid="preview-quiz-skip"]')
+    expect(container.textContent).toContain('Dequeue from the FRONT')
+    click(container, '[data-testid="preview-quiz-skip"]')
+    expect(container.textContent).toContain('Load the Supply Cart')
+
+    click(container, '[data-testid="preview-quiz-skip"]')
+    expect(container.textContent).toContain('PRACTICE 2 OF 3')
+    expect(container.textContent).toContain('Rice sack')
+    click(container, '[data-testid="preview-quiz-skip"]')
+    expect(container.textContent).toContain('Medicine kit')
+    click(container, '[data-testid="preview-quiz-skip"]')
+    expect(container.querySelector('[data-testid="farmer-queue-practice-complete"]')).not.toBeNull()
+    expect(container.querySelector('[data-testid="preview-quiz-skip"]')).toBeNull()
+    expect(container.querySelector('[data-testid="farmer-queue-start-delivery"]')).not.toBeNull()
+  })
+
+  it('uses the next expected guided Queue operation without bypassing the result Continue', () => {
+    vi.stubEnv('VITE_ENABLE_PREVIEW_TEST_TOOLS', 'true')
+    unlockEarlierTopics()
+    const container = render(
+      <>
+        <QuizChallenge />
+        <QueueChallenge />
+      </>,
+    )
+    startFarmerLesson(container)
+
+    expect(container.querySelector('[data-testid="preview-quiz-skip"]')?.textContent)
+      .toBe('TEST — Skip Step')
+    click(container, '[data-testid="preview-quiz-skip"]')
+    expect(challengeStore.getSnapshot().queueStepIndex).toBe(1)
+    expect(challengeStore.getSnapshot().currentQueue).toEqual([12])
+
+    let safety = 0
+    while (challengeStore.getSnapshot().queueStepIndex < QUEUE_SUPPLY_STEPS.length && safety < 20) {
+      click(container, '[data-testid="preview-quiz-skip"]')
+      safety += 1
+    }
+
+    expect(safety).toBe(QUEUE_SUPPLY_STEPS.length - 1)
+    expect(challengeStore.getSnapshot().deliveredQueueValues).toEqual([12, 24, 36, 48, 60])
+    expect(container.querySelector('[data-testid="queue-success"]')).not.toBeNull()
+    expect(container.querySelector('[data-testid="preview-quiz-skip"]')).toBeNull()
+    expect(container.querySelector('[data-testid="queue-continue"]')).not.toBeNull()
+    expect(challengeStore.getSnapshot().activeChallenge).toBe('queue-village-supply')
+  })
+
   it('keeps the 15-step guided queue tutorial, then requires the quiz and a separate delivery round before mastery', () => {
     unlockEarlierTopics()
     const xpBeforeQueue = QuestManager.getCampaign().xp

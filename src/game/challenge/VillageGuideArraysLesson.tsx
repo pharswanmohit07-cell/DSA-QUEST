@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { challengeStore, useChallengeState } from './challengeStore'
 import { playAchievementJingle, playGameOverJingle } from '../../audio/soundEffects'
 import { getArraysCampaignStage, setArraysCampaignStage } from '../quests/arraysCampaignStages'
+import { PreviewQuizSkipButton } from './CampaignChallengeFrame'
 import './arrayChallenge.css'
 import './arrayLesson.css'
 import './villageGuideArraysLesson.css'
@@ -235,9 +236,7 @@ export function VillageGuideArraysLesson() {
     })
   }
 
-  const advancePractice = () => {
-    if (!feedback) return
-
+  const advanceAfterAnswer = () => {
     if (heartsRemaining === 0) {
       setFeedback(null)
       setPracticeFailed(true)
@@ -254,6 +253,24 @@ export function VillageGuideArraysLesson() {
     setQuestionIndex((index) => index + 1)
     setSelectedAnswer(null)
     setFeedback(null)
+  }
+
+  const advancePractice = () => {
+    if (!feedback) return
+    advanceAfterAnswer()
+  }
+
+  const advanceLesson = () => {
+    if (isLastPanel) {
+      startPractice()
+      return
+    }
+    setPanelIndex((index) => Math.min(LESSON_PANELS.length - 1, index + 1))
+  }
+
+  const skipPracticeQuestion = () => {
+    if (feedback || practiceFailed || practicePassed) return
+    advanceAfterAnswer()
   }
 
   const continuePractice = () => {
@@ -300,6 +317,8 @@ export function VillageGuideArraysLesson() {
             <p>{panel.example}</p>
           </aside>
 
+          <PreviewQuizSkipButton label="Step" onSkip={advanceLesson} />
+
           <footer className="lesson-footer">
             <button
               type="button"
@@ -315,7 +334,7 @@ export function VillageGuideArraysLesson() {
                 type="button"
                 className="lesson-nav is-primary"
                 data-testid="guide-start-practice"
-                onClick={startPractice}
+                onClick={advanceLesson}
               >
                 I understand — start practice
               </button>
@@ -324,7 +343,7 @@ export function VillageGuideArraysLesson() {
                 type="button"
                 className="lesson-nav is-primary"
                 data-testid="guide-lesson-next"
-                onClick={() => setPanelIndex((current) => Math.min(LESSON_PANELS.length - 1, current + 1))}
+                onClick={advanceLesson}
               >
                 Next
               </button>
@@ -418,6 +437,10 @@ export function VillageGuideArraysLesson() {
                 </button>
               ))}
             </div>
+
+            {!feedback && (
+              <PreviewQuizSkipButton onSkip={skipPracticeQuestion} />
+            )}
 
             {feedback && (
               <p

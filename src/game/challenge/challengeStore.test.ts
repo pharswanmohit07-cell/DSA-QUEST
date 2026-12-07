@@ -8,6 +8,7 @@ import {
 import { getSeenArrayQuizQuestionIds } from './challengeStore'
 import { resolveChallengeResumeOutcome } from './challengeResumeRouting'
 import { QuestManager } from '../quests/QuestManager'
+import { getNpcCampaignStage, setNpcCampaignStage } from '../quests/npcCampaignStages'
 
 
 describe('single active challenge modal guard', () => {
@@ -378,6 +379,57 @@ describe('challenge resume routing (gate-unlock protection)', () => {
     challengeStore.openChallenge('array-quiz', [{ type: 'push', value: 7 }])
     challengeStore.closeChallenge(false)
     expect(resumeCalls).toEqual([{ challengeId: 'array-quiz', completedSuccessfully: false }])
+  })
+})
+
+describe('Guardian mastery and relic stage isolation', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    challengeStore.closeChallenge(false)
+    QuestManager.reset()
+  })
+
+  function completeThroughQueues(): void {
+    expect(QuestManager.completeQuest('speak-with-elder')).toBe(true)
+    expect(QuestManager.completeQuest('array-sorting-challenge')).toBe(true)
+    for (const topic of ['arrays', 'stack-operations', 'queues'] as const) {
+      expect(QuestManager.startTopic(topic)).toBe(true)
+      expect(QuestManager.completeTopic(topic, {
+        passed: true,
+        masteryGrade: 'S',
+        hintsUsed: 0,
+      })).toBe(true)
+    }
+  }
+
+  it('preserves incomplete stages and never lets relic mode mutate mastery stages', () => {
+    completeThroughQueues()
+    setNpcCampaignStage('linked-lists', 'implement')
+
+    expect(challengeStore.openGuardianRelicTrialExperience('linked-lists')).toBe(false)
+
+    expect(challengeStore.openGuardianCampaignExperience('linked-lists')).toBe(true)
+    expect(getNpcCampaignStage('linked-lists')).toBe('implement')
+    challengeStore.finishGuardianCampaignExperience('linked-lists', false, 0, 0)
+    expect(getNpcCampaignStage('linked-lists')).toBe('implement')
+    expect(QuestManager.getCampaign().topics['linked-lists'].status).not.toBe('completed')
+
+    setNpcCampaignStage('linked-lists', 'practice')
+    expect(challengeStore.openGuardianRelicTrialExperience('linked-lists')).toBe(false)
+    expect(getNpcCampaignStage('linked-lists')).toBe('practice')
+  })
+
+  it('marks a later topic complete only after a successful mastery result', () => {
+    completeThroughQueues()
+    expect(challengeStore.openGuardianCampaignExperience('linked-lists')).toBe(true)
+    expect(getNpcCampaignStage('linked-lists')).toBe('learn')
+    expect(challengeStore.finishGuardianCampaignExperience('linked-lists', false, 0, 0)).toBe(false)
+    expect(getNpcCampaignStage('linked-lists')).toBe('learn')
+
+    expect(challengeStore.openGuardianCampaignExperience('linked-lists')).toBe(true)
+    expect(challengeStore.finishGuardianCampaignExperience('linked-lists', true, 0, 0)).toBe(true)
+    expect(getNpcCampaignStage('linked-lists')).toBe('complete')
+    expect(QuestManager.getCampaign().topics['linked-lists'].status).toBe('completed')
   })
 })
 

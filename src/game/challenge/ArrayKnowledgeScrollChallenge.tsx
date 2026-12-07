@@ -53,6 +53,19 @@ function evaluateHardQuestion(candidate: unknown, question: HardArrayQuestion): 
   })
 }
 
+function getPreviewHardSolution(question: HardArrayQuestion): string {
+  switch (question.functionName) {
+    case 'isPalindrome':
+      return 'function isPalindrome(word) { return word === word.split("").reverse().join(""); }'
+    case 'countEven':
+      return 'function countEven(numbers) { return numbers.filter((value) => value % 2 === 0).length; }'
+    case 'findLargest':
+      return 'function findLargest(numbers) { return Math.max(...numbers); }'
+    case 'reverseArray':
+      return 'function reverseArray(numbers) { return [...numbers].reverse(); }'
+  }
+}
+
 export function ArrayKnowledgeScrollChallenge() {
   const challenge = useChallengeState()
   const isActive = challenge.activeChallenge === 'array-knowledge-scroll'
@@ -94,8 +107,8 @@ export function ArrayKnowledgeScrollChallenge() {
     loseHeart(easyQuestion.explanation)
   }
 
-  const submitMediumAnswer = () => {
-    const answer = normalizeNumberSequence(mediumAnswer)
+  const submitMediumAnswer = (answerText = mediumAnswer) => {
+    const answer = normalizeNumberSequence(answerText)
     const isCorrect = answer.length === mediumQuestion.expected.length &&
       answer.every((value, index) => value === mediumQuestion.expected[index])
 
@@ -112,9 +125,9 @@ export function ArrayKnowledgeScrollChallenge() {
     loseHeart(mediumQuestion.explanation)
   }
 
-  const runHardSolution = () => {
+  const runHardSolution = (source = solution) => {
     const outcome = runSolution(
-      solution,
+      source,
       (candidate) => evaluateHardQuestion(candidate, hardQuestion),
       hardQuestion.functionName,
     )
@@ -220,7 +233,9 @@ export function ArrayKnowledgeScrollChallenge() {
                 </button>
               ))}
             </div>
-            <PreviewQuizSkipButton onSkip={() => submitEasyAnswer(easyQuestion.correctAnswerIndex)} />
+            {!feedback && !wrongAnswerPrompt && !isEarned && (
+              <PreviewQuizSkipButton onSkip={() => submitEasyAnswer(easyQuestion.correctAnswerIndex)} />
+            )}
           </section>
         ) : round === 1 ? (
           <section
@@ -255,10 +270,16 @@ export function ArrayKnowledgeScrollChallenge() {
               type="button"
               className="quiz-challenge-continue"
               data-testid="scroll-medium-submit"
-              onClick={submitMediumAnswer}
+              onClick={() => submitMediumAnswer()}
             >
               Check answer
             </button>
+            {!feedback && !wrongAnswerPrompt && !isEarned && (
+              <PreviewQuizSkipButton
+                label="Step"
+                onSkip={() => submitMediumAnswer(mediumQuestion.expected.join(', '))}
+              />
+            )}
           </section>
         ) : (
           <section
@@ -284,10 +305,16 @@ export function ArrayKnowledgeScrollChallenge() {
               type="button"
               className="quiz-challenge-continue"
               data-testid="scroll-hard-run"
-              onClick={runHardSolution}
+              onClick={() => runHardSolution()}
             >
               Run code tests
             </button>
+            {!feedback && !wrongAnswerPrompt && !isEarned && (
+              <PreviewQuizSkipButton
+                label="Step"
+                onSkip={() => runHardSolution(getPreviewHardSolution(hardQuestion))}
+              />
+            )}
             {compileError && <p className="knowledge-scroll-compile-error" role="alert">{compileError}</p>}
             {hardResults && (
               <div className="knowledge-scroll-test-results" data-testid="scroll-hard-results">

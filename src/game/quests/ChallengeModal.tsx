@@ -2,8 +2,11 @@ import { useCallback, useState } from 'react'
 import { QuestManager, useQuestState } from './QuestManager'
 import { getChallenge } from './challenges/arraySorting'
 import { runSolution } from './challenges/runSolution'
+import { PreviewQuizSkipButton } from '../challenge/CampaignChallengeFrame'
 import type { ChallengeCaseResult } from './questTypes'
 import './challengeModal.css'
+
+const PREVIEW_SORT_SOLUTION = 'function sortArray(arr) { return [...arr].sort((a, b) => a - b); }'
 
 type ChallengeModalProps = {
   /** Called after a passing submission so the scene can advance the lesson. */
@@ -30,7 +33,7 @@ export function ChallengeModal({ onSolved, onClose }: ChallengeModalProps) {
     onClose()
   }, [onClose])
 
-  const runTests = useCallback(() => {
+  const runTests = useCallback((solution = code, option = selectedOption) => {
     if (!challengeId || solved) {
       return
     }
@@ -39,14 +42,14 @@ export function ChallengeModal({ onSolved, onClose }: ChallengeModalProps) {
     if (challenge.options.length > 0) {
       // Multiple-choice challenges still run the code, but only a correct
       // algorithm counts as a pass.
-      if (selectedOption !== challenge.correctOptionId) {
+      if (option !== challenge.correctOptionId) {
         setCases(null)
         setCompileError('That is not the algorithm this exercise is looking for. Pick the right technique and run the tests again.')
         return
       }
     }
 
-    const outcome = runSolution(code, (fn) => challenge.evaluate(fn as never))
+    const outcome = runSolution(solution, (fn) => challenge.evaluate(fn as never))
     if (!outcome.ok) {
       setCases(null)
       setCompileError(outcome.error)
@@ -68,6 +71,11 @@ export function ChallengeModal({ onSolved, onClose }: ChallengeModalProps) {
       QuestManager.submitChallenge({ challengeId, passed: false, cases: outcome.cases })
     }
   }, [challengeId, code, onSolved, selectedOption, solved])
+  const runPreviewSolution = () => {
+    setCode(PREVIEW_SORT_SOLUTION)
+    setSelectedOption(challengeId ? getChallenge(challengeId).correctOptionId : null)
+    if (challengeId) runTests(PREVIEW_SORT_SOLUTION, getChallenge(challengeId).correctOptionId)
+  }
 
   if (!challengeId) {
     return null
@@ -137,9 +145,15 @@ export function ChallengeModal({ onSolved, onClose }: ChallengeModalProps) {
               ))}
             </fieldset>
 
-            <button type="button" className="challenge-run" data-testid="challenge-run" onClick={runTests} disabled={solved}>
+            <button type="button" className="challenge-run" data-testid="challenge-run" onClick={() => runTests()} disabled={solved}>
               Run tests
             </button>
+            {!solved && (
+              <PreviewQuizSkipButton
+                label="Step"
+                onSkip={runPreviewSolution}
+              />
+            )}
 
             {compileError && (
               <p className="challenge-error" data-testid="challenge-error">

@@ -1,6 +1,6 @@
 import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FarmerQueueDeliveryChallenge } from './FarmerQueueDeliveryChallenge'
 import { challengeStore } from './challengeStore'
 import { QUEUE_SUPPLY_STEPS } from './queueChallenge'
@@ -51,6 +51,7 @@ beforeEach(() => {
   localStorage.clear()
   QuestManager.reset()
   unlockQueueTopic()
+  vi.unstubAllEnvs()
 })
 
 afterEach(() => {
@@ -60,6 +61,7 @@ afterEach(() => {
   host = undefined
   challengeStore.closeChallenge(false)
   localStorage.clear()
+  vi.unstubAllEnvs()
 })
 
 describe('Farmer Queue independent Delivery experience', () => {
@@ -103,5 +105,24 @@ describe('Farmer Queue independent Delivery experience', () => {
     expect(container.querySelector('[data-testid="farmer-delivery-parcel-12"]')?.className).toContain('is-delivered')
     expect(container.querySelector('[data-testid="farmer-delivery-parcel-24"]')?.className).toContain('is-next')
     expect(container.textContent).toContain('Medicine kit')
+  })
+
+  it('uses TEST for capacity-safe FIFO delivery and leaves Queue mastery on the normal Continue action', () => {
+    vi.stubEnv('VITE_ENABLE_PREVIEW_TEST_TOOLS', 'true')
+    startIndependentDeliveryRound()
+    const container = render(<FarmerQueueDeliveryChallenge />)
+
+    expect(container.querySelector('[data-testid="preview-quiz-skip"]')?.textContent)
+      .toBe('TEST — Skip Step')
+    for (let action = 0; action < 10; action += 1) {
+      click(container, '[data-testid="preview-quiz-skip"]')
+    }
+
+    expect(challengeStore.getSnapshot().deliveredQueueValues).toEqual([12, 24, 36, 48, 60])
+    expect(challengeStore.getSnapshot().currentQueue).toEqual([])
+    expect(container.querySelector('[data-testid="farmer-delivery-success"]')).not.toBeNull()
+    expect(container.querySelector('[data-testid="preview-quiz-skip"]')).toBeNull()
+    expect(container.querySelector('[data-testid="farmer-queue-delivery-complete"]')).not.toBeNull()
+    expect(QuestManager.getCampaign().topics.queues.status).toBe('in-progress')
   })
 })

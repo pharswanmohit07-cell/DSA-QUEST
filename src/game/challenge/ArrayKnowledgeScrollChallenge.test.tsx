@@ -76,6 +76,7 @@ afterEach(() => {
   unregisterBridge?.()
   unregisterBridge = undefined
   localStorage.clear()
+  vi.unstubAllEnvs()
   vi.restoreAllMocks()
 })
 
@@ -122,6 +123,7 @@ describe('Optional Arrays Knowledge Scroll challenge', () => {
   })
 
   it('uses 3, 2, and 1 hearts for array addition, subtraction, and palindrome', () => {
+    vi.stubEnv('VITE_ENABLE_PREVIEW_TEST_TOOLS', 'true')
     const resumeCalls: Array<{ challengeId: string; completedSuccessfully: boolean }> = []
     unregisterBridge = registerChallengeSceneBridge({
       pausePlayer: () => undefined,
@@ -137,6 +139,8 @@ describe('Optional Arrays Knowledge Scroll challenge', () => {
       .toBe('easy-add-pairs')
     expect(container.querySelector('[data-testid="scroll-hearts"]')?.getAttribute('aria-label'))
       .toContain('3 of 3 hearts')
+    expect(container.querySelector('[data-testid="preview-quiz-skip"]')?.textContent)
+      .toBe('TEST — Skip Question')
 
     click(container, '[data-testid="scroll-easy-option-1"]')
     expect(container.querySelector('[data-testid="scroll-wrong-answer-popup"]')?.textContent)
@@ -148,6 +152,8 @@ describe('Optional Arrays Knowledge Scroll challenge', () => {
     click(container, '[data-testid="scroll-easy-option-0"]')
     expect(container.querySelector('[data-testid="scroll-medium-round"]')?.getAttribute('data-question-id'))
       .toBe('medium-subtract-arrays')
+    expect(container.querySelector('[data-testid="preview-quiz-skip"]')?.textContent)
+      .toBe('TEST — Skip Step')
     expect(container.querySelector('[data-testid="scroll-feedback"]')).toBeNull()
     expect(container.querySelector('[data-testid="scroll-hearts"]')?.getAttribute('aria-label'))
       .toContain('2 of 2 hearts')
@@ -183,6 +189,28 @@ describe('Optional Arrays Knowledge Scroll challenge', () => {
     expect(resumeCalls).toEqual([
       { challengeId: 'array-knowledge-scroll', completedSuccessfully: true },
     ])
+  })
+
+  it('skips Easy and Medium normally, then evaluates a valid Hard solution before the manual claim', () => {
+    vi.stubEnv('VITE_ENABLE_PREVIEW_TEST_TOOLS', 'true')
+    challengeStore.openChallenge('array-knowledge-scroll', [])
+    const container = mount(<QuizChallenge />)
+
+    click(container, '[data-testid="preview-quiz-skip"]')
+    expect(container.querySelector('[data-testid="scroll-medium-round"]')).not.toBeNull()
+    expect(container.querySelector('[data-testid="preview-quiz-skip"]')?.textContent)
+      .toBe('TEST — Skip Step')
+
+    click(container, '[data-testid="preview-quiz-skip"]')
+    expect(container.querySelector('[data-testid="scroll-hard-round"]')).not.toBeNull()
+    click(container, '[data-testid="preview-quiz-skip"]')
+
+    expect(container.querySelector('[data-testid="scroll-hard-results"]')?.textContent)
+      .toMatch(/\d+ \/ \d+ tests passed/)
+    expect(container.querySelector('[data-testid="scroll-earned"]')).not.toBeNull()
+    expect(container.querySelector('[data-testid="preview-quiz-skip"]')).toBeNull()
+    expect(container.querySelector('[data-testid="scroll-claim"]')).not.toBeNull()
+    expect(challengeStore.getSnapshot().activeChallenge).toBe('array-knowledge-scroll')
   })
 
   it('returns to the Village Guide after all three Easy hearts are used', () => {
