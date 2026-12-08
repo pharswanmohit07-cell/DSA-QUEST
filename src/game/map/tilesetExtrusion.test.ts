@@ -56,9 +56,9 @@ describe('cooperative tileset extrusion', () => {
     )
 
     expect(result).toBe(canvas)
-    expect(result.width).toBe(36)
-    expect(result.height).toBe(36)
-    expect(context.drawImage).toHaveBeenCalledTimes(36)
+    expect(result.width).toBe(40)
+    expect(result.height).toBe(40)
+    expect(context.drawImage).toHaveBeenCalledTimes(68)
     expect(context.getImageData).toHaveBeenCalledTimes(4)
     expect(yieldControl).toHaveBeenCalledTimes(1)
     expect(batchDurations).toHaveLength(2)

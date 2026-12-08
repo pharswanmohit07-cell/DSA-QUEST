@@ -1,4 +1,7 @@
-export const TILESET_EXTRUSION = 1
+// Two pixels of duplicated edge data keeps WebGL sampling inside the owning
+// tile when the atlas is viewed at an integer camera zoom or resized by the
+// browser. One pixel is not enough for the larger scaled snow tiles.
+export const TILESET_EXTRUSION = 2
 
 export const extrudedTilesetCache = new Map<string, HTMLCanvasElement>()
 
@@ -211,64 +214,89 @@ export async function extrudeTilesetCooperatively(
         tileHeight,
         groundTileIds.has(firstGid + row * columns + column),
       )
-      context.drawImage(canvas, targetX, targetY, tileWidth, 1, targetX, targetY - 1, tileWidth, 1)
-      context.drawImage(
-        canvas,
-        targetX,
-        targetY + tileHeight - 1,
-        tileWidth,
-        1,
-        targetX,
-        targetY + tileHeight,
-        tileWidth,
-        1,
-      )
-      context.drawImage(canvas, targetX, targetY, 1, tileHeight, targetX - 1, targetY, 1, tileHeight)
-      context.drawImage(
-        canvas,
-        targetX + tileWidth - 1,
-        targetY,
-        1,
-        tileHeight,
-        targetX + tileWidth,
-        targetY,
-        1,
-        tileHeight,
-      )
-      context.drawImage(canvas, targetX, targetY, 1, 1, targetX - 1, targetY - 1, 1, 1)
-      context.drawImage(
-        canvas,
-        targetX + tileWidth - 1,
-        targetY,
-        1,
-        1,
-        targetX + tileWidth,
-        targetY - 1,
-        1,
-        1,
-      )
-      context.drawImage(
-        canvas,
-        targetX,
-        targetY + tileHeight - 1,
-        1,
-        1,
-        targetX - 1,
-        targetY + tileHeight,
-        1,
-        1,
-      )
-      context.drawImage(
-        canvas,
-        targetX + tileWidth - 1,
-        targetY + tileHeight - 1,
-        1,
-        1,
-        targetX + tileWidth,
-        targetY + tileHeight,
-        1,
-        1,
-      )
+      // Duplicate the complete perimeter into every padding row/column. The
+      // atlas spacing is twice the margin, so leaving any inner padding row
+      // transparent would reintroduce the source PNG's black RGB values.
+      for (let offset = 1; offset <= margin; offset += 1) {
+        context.drawImage(
+          canvas,
+          targetX,
+          targetY,
+          tileWidth,
+          1,
+          targetX,
+          targetY - offset,
+          tileWidth,
+          1,
+        )
+        context.drawImage(
+          canvas,
+          targetX,
+          targetY + tileHeight - 1,
+          tileWidth,
+          1,
+          targetX,
+          targetY + tileHeight - 1 + offset,
+          tileWidth,
+          1,
+        )
+        context.drawImage(
+          canvas,
+          targetX,
+          targetY,
+          1,
+          tileHeight,
+          targetX - offset,
+          targetY,
+          1,
+          tileHeight,
+        )
+        context.drawImage(
+          canvas,
+          targetX + tileWidth - 1,
+          targetY,
+          1,
+          tileHeight,
+          targetX + tileWidth - 1 + offset,
+          targetY,
+          1,
+          tileHeight,
+        )
+        context.drawImage(canvas, targetX, targetY, 1, 1, targetX - offset, targetY - offset, 1, 1)
+        context.drawImage(
+          canvas,
+          targetX + tileWidth - 1,
+          targetY,
+          1,
+          1,
+          targetX + tileWidth - 1 + offset,
+          targetY - offset,
+          1,
+          1,
+        )
+        context.drawImage(
+          canvas,
+          targetX,
+          targetY + tileHeight - 1,
+          1,
+          1,
+          targetX - offset,
+          targetY + tileHeight - 1 + offset,
+          1,
+          1,
+        )
+        context.drawImage(
+          canvas,
+          targetX + tileWidth - 1,
+          targetY + tileHeight - 1,
+          1,
+          1,
+          targetX + tileWidth - 1 + offset,
+          targetY + tileHeight - 1 + offset,
+          1,
+          1,
+        )
+      }
       processedTiles += 1
       if (processedTiles < totalTiles && processedTiles % batchSize === 0) {
         options.onBatchDuration?.(Math.max(0, monotonicNow() - batchStartedAt))
