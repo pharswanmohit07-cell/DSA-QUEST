@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from 'react'
 import { getCharacterId, isCharacterId, setCharacterId, type CharacterId } from '../game/player/characterAppearance'
 import { CHARACTER_SKINS } from '../game/player/characterSkins'
+import { useQuestState } from '../game/quests/QuestManager'
 import {
   getPlayerProfile,
   getStatsSnapshot,
@@ -96,7 +97,8 @@ function futureStatValues(stats: PlayerStats): Array<{ label: string; value: str
 }
 
 export function StatsPanel({ isAdmin = false, guestMode = false, isAuthenticated = false, displayName = 'Hero', onRequestLogin, onClose }: StatsPanelProps) {
-  const [stats] = useState<PlayerStats>(() => getStatsSnapshot())
+  const questState = useQuestState()
+  const stats = useMemo(() => getStatsSnapshot(), [questState])
   const [equippedCharacterId, setEquippedCharacterId] = useState<CharacterId>(() => getCharacterId(getPlayerProfile().name))
   const [previewCharacterId, setPreviewCharacterId] = useState<CharacterId>(() => getCharacterId(getPlayerProfile().name))
   const [profileName, setProfileNameState] = useState(() => isAdmin ? 'ADMIN' : displayName || getPlayerProfile().name)

@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { SettingsModal } from '../game/SettingsModal'
 import { CHARACTER_SELECTION_KEY } from '../game/player/characterAppearance'
+import { QuestManager } from '../game/quests/QuestManager'
 import { SettingsScreen } from './SettingsScreen'
 import { StatsPanel } from './StatsPanel'
 
@@ -172,6 +173,20 @@ describe('player skin UI ownership', () => {
     expect(characterChanged).toHaveBeenCalledTimes(1)
     expect(container.querySelector('.stats-character-skin-copy small')?.textContent).toBe('CURRENTLY EQUIPPED')
     window.removeEventListener('dsaq:character-changed', characterChanged)
+  })
+
+  it('refreshes Profile progress when quest state changes while the panel is open', () => {
+    QuestManager.reset()
+    const container = mountProfile()
+
+    expect(container.textContent).toContain('Arrays')
+    expect(container.textContent).toContain('NOT STARTED')
+
+    act(() => {
+      expect(QuestManager.startTopic('arrays')).toBe(true)
+    })
+
+    expect(container.textContent).toContain('IN PROGRESS')
   })
 
   it('removes Player Skin from Pause Settings but keeps volume, speed, and Save Game', () => {

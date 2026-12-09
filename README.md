@@ -117,6 +117,12 @@ npm run check:village # Check village collision and walk-behind rules
 npm run preview       # Preview the production build locally
 ~~~
 
+## Security and maintenance checks
+
+Run `npm audit --omit=dev` to check the dependencies shipped to players. Run `npm audit` as well to include Vite, TypeScript, Vitest and other development tools. Keep `.env.local` untracked and use only the Supabase publishable/anon key in `VITE_SUPABASE_ANON_KEY`; never expose a service-role key through a `VITE_` variable.
+
+The repository has no multiplayer runtime. The audit scripts under `scripts/` are read-only map and NPC checks used during maintenance, so they are intentionally kept even though they are not application imports. The single-player campaign save remains browser-local and does not provide cross-device synchronization.
+
 ## Project structure
 
 ~~~text
