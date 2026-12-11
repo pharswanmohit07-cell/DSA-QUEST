@@ -3,7 +3,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FarmerQueueDeliveryChallenge } from './FarmerQueueDeliveryChallenge'
 import { challengeStore } from './challengeStore'
-import { QUEUE_SUPPLY_STEPS } from './queueChallenge'
+import { QUEUE_SUPPLY_STEPS } from './queueChallengeData'
 import { QuestManager } from '../quests/QuestManager'
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { QuizChallenge } from './QuizChallenge'
 import { QueueChallenge } from './QueueChallenge.tsx'
 import { challengeStore } from './challengeStore'
-import { QUEUE_SUPPLY_STEPS } from './queueChallenge'
+import { QUEUE_SUPPLY_STEPS } from './queueChallengeData'
 import { QuestManager } from '../quests/QuestManager'
 import { getFarmerQueueOpeningRoute } from '../quests/farmerQueueRouting'
 

@@ -1,6 +1,6 @@
 import { CampaignChallengeFrame, PreviewQuizSkipButton } from './CampaignChallengeFrame'
 import { challengeStore, useChallengeState } from './challengeStore'
-import { getQueueDeliveryParcel, QUEUE_DELIVERY_MANIFEST } from './queueChallenge'
+import { getQueueDeliveryParcel, QUEUE_DELIVERY_MANIFEST } from './queueChallengeData'
 import './arrayChallenge.css'
 import './queueChallenge.css'
 import './farmerQueueChallenge.css'

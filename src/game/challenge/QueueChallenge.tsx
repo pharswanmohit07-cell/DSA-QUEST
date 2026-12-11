@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { CampaignChallengeFrame, PreviewQuizSkipButton } from './CampaignChallengeFrame'
 import { challengeStore, useChallengeState } from './challengeStore'
-import { QUEUE_SUPPLY_STEPS } from './queueChallenge'
+import { QUEUE_SUPPLY_STEPS } from './queueChallengeData'
 import './arrayChallenge.css'
 import './queueChallenge.css'
 

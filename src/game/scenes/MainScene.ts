@@ -22,7 +22,6 @@ import {
   acceptRelicCollectionQuest,
   beginRelicTrial,
   claimEmptyScrolls,
-  finishRelicTrial,
   getRelicCollectionSnapshot,
   getRelicTrialAccess,
   hasPendingEmptyScrollReward,
@@ -33,7 +32,6 @@ import { getDojoSamuraiOpeningNode, isVillageTrainingRouteEligible } from '../qu
 import { getVillageGuideOpeningRoute } from '../quests/villageGuideArraysRouting'
 import { getFarmerQueueOpeningRoute } from '../quests/farmerQueueRouting'
 import { getCampaignTopicForNpcId, getMainCampaignBlocker } from '../quests/mainCampaignRouting'
-import { dispatchRelicRewardClaimed } from '../quests/relicRewardEvents'
 import {
   advanceElderPrologueStageForChallenge,
   readElderPrologueStage,
@@ -2999,10 +2997,7 @@ export class MainScene extends Phaser.Scene {
       if (completedSuccessfully) {
         claimKnowledgeScroll(guardian)
       }
-      const rewardResult = finishRelicTrial(guardian, completedSuccessfully)
-      if (rewardResult.status === 'awarded') {
-        dispatchRelicRewardClaimed({ guardian, reward: rewardResult.reward })
-      }
+      challengeStore.completeGuardianRelicTrial(guardian, completedSuccessfully)
       this.resumePlayerControls()
       return
     }
