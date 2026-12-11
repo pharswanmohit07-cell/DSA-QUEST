@@ -1,3 +1,5 @@
+import { useEffect } from 'react'
+import { playScrollPickupCue } from '../../audio/soundEffects'
 import emptyScrollImage from '../../assets/items/relics/ScrollEmpty.png'
 import './emptyScrollReward.css'
 
@@ -6,6 +8,21 @@ export function EmptyScrollRewardReveal({
 }: {
   onContinue: () => void
 }) {
+  useEffect(() => {
+    let firstFrame: number | null = null
+    let secondFrame: number | null = null
+    firstFrame = window.requestAnimationFrame(() => {
+      firstFrame = null
+      secondFrame = window.requestAnimationFrame(() => {
+        secondFrame = null
+        playScrollPickupCue()
+      })
+    })
+    return () => {
+      if (firstFrame !== null) window.cancelAnimationFrame(firstFrame)
+      if (secondFrame !== null) window.cancelAnimationFrame(secondFrame)
+    }
+  }, [])
 
   return (
     <div
