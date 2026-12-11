@@ -83,7 +83,7 @@ export function RelicRewardReveal({
         <p className="empty-scroll-reward-eyebrow">
           {isScroll ? 'Guardian knowledge recorded' : 'Guardian treasure recovered'}
         </p>
-        <h2 id="relic-reward-title">{rewardName.toUpperCase()} OBTAINED</h2>
+        <h2 id="relic-reward-title">{isScroll ? 'FILLED ' : ''}{rewardName.toUpperCase()} OBTAINED</h2>
         <div className="empty-scroll-reward-stage" aria-hidden="true">
           <span className="empty-scroll-reward-aura" />
           <span className="empty-scroll-reward-ring" />
@@ -91,7 +91,7 @@ export function RelicRewardReveal({
         </div>
         <p className="empty-scroll-reward-copy">
           {isScroll
-            ? GUARDIAN_NAMES[detail.guardian] + ' has inscribed your empty scroll with protected knowledge.'
+            ? GUARDIAN_NAMES[detail.guardian] + ' has filled your empty scroll with protected knowledge.'
             : 'The guardian has entrusted you with the ' + rewardName + '.'}
         </p>
         <p className="empty-scroll-reward-copy">
