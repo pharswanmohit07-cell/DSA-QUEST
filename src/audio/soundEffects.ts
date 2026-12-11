@@ -338,30 +338,23 @@ export function playScrollPickupCue(onPlaybackStart?: () => void) {
 export function playCutsceneJingle(onEventStart?: () => void) {
   stopActiveCutsceneEffect()
   const playbackId = cutscenePlaybackId
-  let visualsStarted = false
   let released = false
+  let playbackStarted = false
   let releaseMusicDuck: (() => void) | null = null
   let startTimeout: ReturnType<typeof setTimeout> | null = null
+  let fallbackStartTimeout: ReturnType<typeof setTimeout> | null = null
+  let firstStartFrame: number | null = null
+  let secondStartFrame: number | null = null
   let removeListeners: () => void = () => {}
 
-  const startVisuals = () => {
-    if (visualsStarted || playbackId !== cutscenePlaybackId) return
-    visualsStarted = true
-    if (startTimeout !== null) clearTimeout(startTimeout)
-    startTimeout = null
-    onEventStart?.()
-  }
+  // Start the camera/banner choreography immediately. The audio is queued for
+  // the second paint so at least one frame of the reveal is visible before its cue.
+  onEventStart?.()
 
-  if (typeof Audio === 'undefined') {
-    startVisuals()
-    return
-  }
+  if (typeof Audio === 'undefined') return
 
   const volume = readEffectsVolume()
-  if (volume <= 0) {
-    startVisuals()
-    return
-  }
+  if (volume <= 0) return
 
   preloadCutsceneJingle()
   const audio = preloadedCutsceneAudio ?? new Audio('/audio/jingles/LevelUp2.wav')
@@ -376,9 +369,21 @@ export function playCutsceneJingle(onEventStart?: () => void) {
   activeCutsceneEffect = audio
   activeCutscenePlaybackId = playbackId
 
+  const cancelScheduledPlayback = () => {
+    if (typeof window !== 'undefined') {
+      if (firstStartFrame !== null) window.cancelAnimationFrame(firstStartFrame)
+      if (secondStartFrame !== null) window.cancelAnimationFrame(secondStartFrame)
+    }
+    firstStartFrame = null
+    secondStartFrame = null
+    if (fallbackStartTimeout !== null) clearTimeout(fallbackStartTimeout)
+    fallbackStartTimeout = null
+  }
+
   const release = () => {
     if (released) return
     released = true
+    cancelScheduledPlayback()
     removeListeners()
     if (removeActiveCutsceneListeners === removeListeners) {
       removeActiveCutsceneListeners = null
@@ -395,7 +400,6 @@ export function playCutsceneJingle(onEventStart?: () => void) {
   const onError = () => {
     if (preloadedCutsceneAudio === audio) preloadedCutsceneAudio = null
     release()
-    startVisuals()
   }
 
   const onPlaybackStart = () => {
@@ -403,11 +407,30 @@ export function playCutsceneJingle(onEventStart?: () => void) {
       audio.pause()
       return
     }
-    // The play() promise resolves when playback has actually begun. Duck the
-    // village music at that point so the cue and reveal start together.
+    if (playbackStarted) return
+    playbackStarted = true
+    // Duck the village music only once the delayed cue actually begins playing.
     releaseMusicDuck = acquireMusicDuck()
     releaseActiveCutsceneDuck = releaseMusicDuck
-    startVisuals()
+    if (startTimeout !== null) clearTimeout(startTimeout)
+    startTimeout = null
+  }
+
+  const startPlayback = () => {
+    firstStartFrame = null
+    secondStartFrame = null
+    fallbackStartTimeout = null
+    if (released || playbackId !== cutscenePlaybackId) return
+    try {
+      const playback = audio.play()
+      if (playback && typeof playback.then === 'function') {
+        void playback.then(onPlaybackStart, release)
+      } else {
+        onPlaybackStart()
+      }
+    } catch {
+      release()
+    }
   }
 
   removeListeners = () => {
@@ -415,16 +438,16 @@ export function playCutsceneJingle(onEventStart?: () => void) {
     audio.removeEventListener('error', onError)
     if (startTimeout !== null) clearTimeout(startTimeout)
     startTimeout = null
+    cancelScheduledPlayback()
   }
   removeActiveCutsceneListeners = removeListeners
 
   audio.addEventListener('ended', onEnded, { once: true })
   audio.addEventListener('error', onError, { once: true })
 
-  // Try playback even while the preloaded file is still becoming ready.
-  // The visual reveal waits for playback, but cannot be blocked indefinitely.
+  // If playback never starts, stop it so a late download cannot overlap a later screen.
   startTimeout = setTimeout(() => {
-    if (visualsStarted || released) return
+    if (playbackStarted || released) return
     audio.pause()
     try {
       audio.currentTime = 0
@@ -432,22 +455,16 @@ export function playCutsceneJingle(onEventStart?: () => void) {
       // A late-loading cue must not play over a later scene.
     }
     release()
-    startVisuals()
   }, CUTSCENE_PLAYBACK_START_TIMEOUT_MS)
 
-  try {
-    const playback = audio.play()
-    if (playback && typeof playback.then === 'function') {
-      void playback.then(onPlaybackStart, () => {
-        release()
-        startVisuals()
-      })
-    } else {
-      onPlaybackStart()
-    }
-  } catch {
-    release()
-    startVisuals()
+  if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+    firstStartFrame = window.requestAnimationFrame(() => {
+      firstStartFrame = null
+      if (released || playbackId !== cutscenePlaybackId) return
+      secondStartFrame = window.requestAnimationFrame(startPlayback)
+    })
+  } else {
+    fallbackStartTimeout = setTimeout(startPlayback, 32)
   }
 }
 
