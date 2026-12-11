@@ -1211,8 +1211,8 @@ export class MainScene extends Phaser.Scene {
     body.setVelocity(0, 0)
 
     camera.stopFollow()
-    // Wait for the browser to confirm that the WAV is playing before starting
-    // the camera and gate effects. Muted/blocked audio calls this immediately.
+    // Begin the reveal choreography first; the sound helper waits for two
+    // rendered frames before playing the cue so the audio cannot lead the scene.
     playCutsceneJingle(() => {
       this.showCampaignRevealBanner(title, message)
       if (playGateEffects) this.playGateOpeningCelebration()
