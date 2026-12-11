@@ -86,6 +86,38 @@ describe('game sound effects', () => {
     expect(FakeAudio.instances[0]?.paused).toBe(false)
   })
 
+  it('preloads achievement jingles and reuses the selected element for playback', async () => {
+    const sounds = await loadEffects()
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+
+    sounds.preloadAchievementJingles()
+
+    expect(FakeAudio.instances).toHaveLength(6)
+    expect(FakeAudio.instances.every((audio) => audio.loadCount === 1)).toBe(true)
+
+    sounds.playAchievementJingle()
+
+    expect(FakeAudio.instances).toHaveLength(6)
+    expect(FakeAudio.instances[0]?.src).toBe('/audio/jingles/LevelUp1.wav')
+    expect(FakeAudio.instances[0]?.playCount).toBe(1)
+  })
+
+  it('signals reward presentation only after the selected cue starts', async () => {
+    const sounds = await loadEffects()
+    let resolvePlayback: (() => void) | undefined
+    FakeAudio.nextPlayPromise = new Promise<void>((resolve) => {
+      resolvePlayback = resolve
+    })
+    const onPlaybackStart = vi.fn()
+
+    sounds.playAchievementJingle(onPlaybackStart)
+
+    expect(onPlaybackStart).not.toHaveBeenCalled()
+    resolvePlayback?.()
+    await Promise.resolve()
+    expect(onPlaybackStart).toHaveBeenCalledOnce()
+  })
+
   it('randomly plays one of the four GameOver clips', async () => {
     const sounds = await loadEffects()
     vi.spyOn(Math, 'random').mockReturnValue(0.75)
@@ -185,7 +217,7 @@ describe('game sound effects', () => {
     expect(FakeAudio.instances[0]?.paused).toBe(false)
   })
 
-  it('starts cutscene choreography immediately without waiting for audio playback', async () => {
+  it('starts cutscene choreography only after the cue begins playback', async () => {
     const sounds = await loadEffects()
     const onPlaybackStart = vi.fn()
     let resolvePlayback: (() => void) | undefined
@@ -194,25 +226,31 @@ describe('game sound effects', () => {
     })
 
     sounds.playCutsceneJingle(onPlaybackStart)
-    expect(onPlaybackStart).toHaveBeenCalledOnce()
+    expect(onPlaybackStart).not.toHaveBeenCalled()
 
     resolvePlayback?.()
     await Promise.resolve()
     expect(onPlaybackStart).toHaveBeenCalledOnce()
   })
 
-  it('continues the reveal without attempting to play an unready cutscene cue', async () => {
+  it('attempts an unready cutscene cue and waits for playback instead of skipping it', async () => {
     const sounds = await loadEffects()
     const onPlaybackStart = vi.fn()
+    let resolvePlayback: (() => void) | undefined
+    FakeAudio.nextPlayPromise = new Promise<void>((resolve) => {
+      resolvePlayback = resolve
+    })
     sounds.preloadCutsceneJingle()
-    FakeAudio.instances[0]!.readyState = 0
+    const audio = FakeAudio.instances[0]!
+    audio.readyState = 0
 
     sounds.playCutsceneJingle(onPlaybackStart)
-    const audio = FakeAudio.instances[0]
 
-    expect(onPlaybackStart).toHaveBeenCalledTimes(1)
-    expect(audio?.paused).toBe(true)
-    expect(audio?.playCount).toBe(0)
+    expect(audio.playCount).toBe(1)
+    expect(onPlaybackStart).not.toHaveBeenCalled()
+    resolvePlayback?.()
+    await Promise.resolve()
+    expect(onPlaybackStart).toHaveBeenCalledOnce()
   })
 
   it('cancels a pending cutscene cue and restores music during scene teardown', async () => {
@@ -236,7 +274,7 @@ describe('game sound effects', () => {
     expect(audio?.paused).toBe(true)
     expect(audio?.currentTime).toBe(0)
     expect(adventure.volume).toBeCloseTo(0.5)
-    expect(onPlaybackStart).toHaveBeenCalledOnce()
+    expect(onPlaybackStart).not.toHaveBeenCalled()
   })
 
   it('removes interrupted cutscene listeners so repeated reveals do not retain stale callbacks', async () => {

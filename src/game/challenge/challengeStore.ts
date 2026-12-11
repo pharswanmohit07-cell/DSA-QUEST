@@ -24,7 +24,7 @@ import type { QuizQuestion, QuizStatus } from './challengeTypes'
 import { QuestManager } from '../quests/QuestManager'
 import type { CampaignTopicId } from '../quests/questTypes'
 import { startAdventureMusic, startKnowledgeTrialMusic } from '../../audio/music'
-import { playAchievementJingle, playGameOverJingle } from '../../audio/soundEffects'
+import { playAchievementJingle, playGameOverJingle, playScrollPickupCue } from '../../audio/soundEffects'
 import { gradeInteractiveChallenge, gradeStackOperations } from '../quests/masteryGrading'
 import { setArraysCampaignStage } from '../quests/arraysCampaignStages'
 import { getNpcCampaignStage, setNpcCampaignStage } from '../quests/npcCampaignStages'
@@ -258,8 +258,13 @@ function completeGuardianRelicTrial(
 ): RelicRewardResult {
   const result = finishRelicTrial(topicId, passed)
   if (result.status === 'awarded') {
-    playAchievementJingle()
-    dispatchRelicRewardClaimed({ guardian: topicId, reward: result.reward })
+    const revealReward = () => dispatchRelicRewardClaimed({ guardian: topicId, reward: result.reward })
+    if (result.reward.endsWith('-scroll')) {
+      // Filled scrolls use the same Ninja Adventure pickup cue as the empty scroll.
+      playScrollPickupCue(revealReward)
+    } else {
+      playAchievementJingle(revealReward)
+    }
   }
   return result
 }

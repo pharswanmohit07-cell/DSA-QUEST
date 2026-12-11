@@ -41,7 +41,7 @@ import { getPlayerProfile } from '../stats/playerStats'
 import { NameTag, NAME_TAG_STYLE, NPC_TAG_SHOW_DISTANCE, NPC_TAG_HIDE_DISTANCE, NPC_TAG_FADE_MS } from '../playerNameTag'
 import { challengeStore, registerChallengeSceneBridge } from '../challenge/challengeStore'
 import { startAdventureMusic } from '../../audio/music'
-import { playCutsceneJingle, playScrollPickupCue, preloadCutsceneJingle, stopSoundEffects } from '../../audio/soundEffects'
+import { playCutsceneJingle, playScrollPickupCue, preloadAchievementJingles, preloadCutsceneJingle, stopSoundEffects } from '../../audio/soundEffects'
 import { getCampaignRevealTimeline } from './campaignRevealTimeline'
 import type { ChallengeId, GuardianCampaignTopicId } from '../challenge/challengeTypes'
 import { getRandomArrayStackTarget } from '../challenge/arrayStackTargets'
@@ -401,6 +401,7 @@ export class MainScene extends Phaser.Scene {
     // Warm the story cue while Phaser loads world assets, long before the
     // player reaches the gate. This prevents a visible/audio cold-start pause.
     preloadCutsceneJingle()
+    preloadAchievementJingles()
     window.dispatchEvent(new CustomEvent<number>('dsaq:loading-progress', { detail: 0 }))
     this.load.on('progress', (value: number) => {
       window.dispatchEvent(new CustomEvent<number>('dsaq:loading-progress', { detail: value }))
@@ -2848,8 +2849,9 @@ export class MainScene extends Phaser.Scene {
   /** Shows the blank-scroll pickup once the reward is in persistent inventory. */
   private revealEmptyScrollRewardIfPending() {
     if (!hasPendingEmptyScrollReward()) return
-    playScrollPickupCue()
-    window.dispatchEvent(new Event('dsaq:empty-scrolls-claimed'))
+    playScrollPickupCue(() => {
+      window.dispatchEvent(new Event('dsaq:empty-scrolls-claimed'))
+    })
   }
 
   /**
