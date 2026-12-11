@@ -41,7 +41,7 @@ import { getPlayerProfile } from '../stats/playerStats'
 import { NameTag, NAME_TAG_STYLE, NPC_TAG_SHOW_DISTANCE, NPC_TAG_HIDE_DISTANCE, NPC_TAG_FADE_MS } from '../playerNameTag'
 import { challengeStore, registerChallengeSceneBridge } from '../challenge/challengeStore'
 import { startAdventureMusic } from '../../audio/music'
-import { playCutsceneJingle, playScrollPickupCue, preloadAchievementJingles, preloadCutsceneJingle, stopSoundEffects } from '../../audio/soundEffects'
+import { playCutsceneJingle, preloadAchievementJingles, preloadCutsceneJingle, stopSoundEffects } from '../../audio/soundEffects'
 import { getCampaignRevealTimeline } from './campaignRevealTimeline'
 import type { ChallengeId, GuardianCampaignTopicId } from '../challenge/challengeTypes'
 import { getRandomArrayStackTarget } from '../challenge/arrayStackTargets'
@@ -2849,9 +2849,8 @@ export class MainScene extends Phaser.Scene {
   /** Shows the blank-scroll pickup once the reward is in persistent inventory. */
   private revealEmptyScrollRewardIfPending() {
     if (!hasPendingEmptyScrollReward()) return
-    playScrollPickupCue(() => {
-      window.dispatchEvent(new Event('dsaq:empty-scrolls-claimed'))
-    })
+    // Let the mounted reward reveal play its pickup cue after the first visible frames.
+    window.dispatchEvent(new Event('dsaq:empty-scrolls-claimed'))
   }
 
   /**
