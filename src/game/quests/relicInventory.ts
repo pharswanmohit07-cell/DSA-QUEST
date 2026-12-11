@@ -264,12 +264,18 @@ export function resetRelicCollectionCache(): void {
   cachedState = null
   for (const listener of [...listeners]) listener()
 }
-export function clearRelicCollection(): void {
-  cachedState = null
+export function clearRelicCollection(): boolean {
   try {
-    if (typeof window !== 'undefined') window.localStorage.removeItem(STORAGE_KEY)
+    if (typeof window !== 'undefined') {
+      window.localStorage.removeItem(STORAGE_KEY)
+      if (window.localStorage.getItem(STORAGE_KEY) !== null) return false
+    }
   } catch {
-    // The session cache is still cleared when storage is unavailable.
+    // A new campaign must not start while a previous relic save can still load.
+    return false
   }
+
+  cachedState = null
   for (const listener of [...listeners]) listener()
+  return true
 }
