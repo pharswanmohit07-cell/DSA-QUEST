@@ -242,7 +242,7 @@ function playRandomEffect(sources: readonly string[], onPlaybackStart?: () => vo
 
   let released = false
   let notified = false
-  let removeListeners = () => undefined
+  let removeListeners: () => void = () => {}
 
   const notifyPlaybackStart = () => {
     if (notified) return
@@ -342,7 +342,7 @@ export function playCutsceneJingle(onEventStart?: () => void) {
   let released = false
   let releaseMusicDuck: (() => void) | null = null
   let startTimeout: ReturnType<typeof setTimeout> | null = null
-  let removeListeners = () => undefined
+  let removeListeners: () => void = () => {}
 
   const startVisuals = () => {
     if (visualsStarted || playbackId !== cutscenePlaybackId) return
