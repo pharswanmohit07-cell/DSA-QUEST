@@ -64,7 +64,7 @@ function isGuardian(value: unknown): value is CampaignTopicId {
 }
 function parseState(value: unknown): RelicCollectionState | null {
   if (!value || typeof value !== 'object') return null
-  const candidate = value as Partial<RelicCollectionState> & { version?: number }
+  const candidate = value as Omit<Partial<RelicCollectionState>, 'version'> & { version?: unknown }
   if (
     (candidate.version !== 1 && candidate.version !== 2) ||
     typeof candidate.questAccepted !== 'boolean' ||
