@@ -2,6 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { QuestManager } from './QuestManager'
 import { isCampaignSave, migrateCampaignSave, migrateLegacySave } from './saveMigration'
 import type { CampaignSave, CampaignSaveV2, LegacyQuestSave } from './questTypes'
+import {
+  acceptRelicCollectionQuest,
+  claimEmptyScrolls,
+  getRelicCollectionSnapshot,
+  hasPendingEmptyScrollReward,
+  resetRelicCollectionCache,
+} from './relicInventory'
 
 const completedLegacySave: LegacyQuestSave = {
   version: 1,
@@ -18,6 +25,7 @@ describe('version 1 save migration', () => {
   beforeEach(() => {
     localStorage.clear()
     QuestManager.reset()
+    resetRelicCollectionCache()
   })
 
   it('splits a completed legacy Array/Stack quest and preserves both relics without awarding XP', () => {
@@ -310,6 +318,18 @@ describe('version 1 save migration', () => {
     expect(localStorage.getItem('dsa-quest-save-v1')).toBeNull()
     expect(localStorage.getItem('dsa-quest-save-v2')).toBeNull()
     expect(localStorage.getItem('dsa-quest-save-v3')).toBeNull()
+  })
+
+  it('clears relic collection progress when starting a new adventure', () => {
+    expect(acceptRelicCollectionQuest()).toBe(true)
+    expect(claimEmptyScrolls()).toBe('claimed')
+    expect(hasPendingEmptyScrollReward()).toBe(true)
+
+    expect(QuestManager.clearSave()).toBe(true)
+
+    expect(hasPendingEmptyScrollReward()).toBe(false)
+    expect(getRelicCollectionSnapshot().questAccepted).toBe(false)
+    expect(localStorage.getItem('dsa-quest-relic-collection-v1')).toBeNull()
   })
 
   it('reports a failed save clear and preserves the current V3 save', () => {
