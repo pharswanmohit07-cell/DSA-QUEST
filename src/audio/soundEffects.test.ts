@@ -265,7 +265,8 @@ describe('game sound effects', () => {
     const onPlaybackStart = vi.fn()
     sounds.playCutsceneJingle(onPlaybackStart)
     const audio = FakeAudio.instances[0]
-    expect(adventure.volume).toBe(0)
+    // Music is ducked only after the cue actually begins playback.
+    expect(adventure.volume).toBeCloseTo(0.5)
 
     sounds.stopSoundEffects()
     resolvePlayback?.()
