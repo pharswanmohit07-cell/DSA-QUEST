@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { isPreviewTestToolsEnabled } from './previewTestTools'
 import './campaignChallengeFrame.css'
 
 export type CampaignChallengeFrameProps = {
@@ -83,7 +84,7 @@ export function PreviewQuizSkipButton({
   onSkip: () => void
   label?: 'Question' | 'Step'
 }) {
-  if (import.meta.env.VITE_ENABLE_PREVIEW_TEST_TOOLS !== 'true') return null
+  if (!isPreviewTestToolsEnabled()) return null
 
   return (
     <button

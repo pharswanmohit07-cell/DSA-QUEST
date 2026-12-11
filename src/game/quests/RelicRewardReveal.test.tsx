@@ -25,10 +25,11 @@ describe('guardian relic reward reveal', () => {
     act(() => root?.render(
       <RelicRewardReveal detail={{ guardian: 'arrays', reward: 'fire-scroll' }} onContinue={() => undefined} />,
     ))
-    expect(host?.textContent).toContain('FIRE SCROLL OBTAINED')
+    expect(host?.textContent).toContain('FILLED FIRE SCROLL OBTAINED')
     expect(host?.querySelector('img')?.getAttribute('src')).toContain('ScrollFire')
     expect(host?.textContent).toContain('Samurai')
     expect(host?.textContent).toContain('eastern dojo')
+    expect(host?.textContent).toContain('filled your empty scroll')
     expect(host?.textContent).not.toMatch(/empty scrolls remaining/i)
   })
 
