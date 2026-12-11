@@ -103,7 +103,7 @@ describe('game sound effects', () => {
 
     expect(FakeAudio.instances).toHaveLength(1)
     expect(FakeAudio.instances[0]?.src).toBe('/audio/jingles/LevelUp1.wav')
-    expect(FakeAudio.instances[0]?.volume).toBeCloseTo(0.2)
+    expect(FakeAudio.instances[0]?.volume).toBeCloseTo(0.24)
     expect(FakeAudio.instances[0]?.paused).toBe(false)
   })
 
@@ -113,7 +113,7 @@ describe('game sound effects', () => {
 
     sounds.preloadAchievementJingles()
 
-    expect(FakeAudio.instances).toHaveLength(6)
+    expect(FakeAudio.instances).toHaveLength(5)
     expect(FakeAudio.instances.every((audio) => audio.loadCount === 1)).toBe(true)
 
     sounds.playAchievementJingle()
@@ -349,14 +349,26 @@ describe('game sound effects', () => {
     expect(onPlaybackStart).toHaveBeenCalledTimes(1)
   })
 
-  it('plays the Ninja Adventure success cue for an empty-scroll pickup', async () => {
-    const sounds = await loadEffects()
+  it('plays a longer, more audible success cue for an empty-scroll pickup', async () => {
+    const sounds = await loadEffects({ master: 50, effects: 80 })
 
     sounds.playScrollPickupCue()
 
     expect(FakeAudio.instances).toHaveLength(1)
-    expect(FakeAudio.instances[0]?.src).toBe('/audio/jingles/Success1.wav')
+    expect(FakeAudio.instances[0]?.src).toBe('/audio/jingles/Success2.wav')
+    expect(FakeAudio.instances[0]?.volume).toBeCloseTo(0.48)
     expect(FakeAudio.instances[0]?.paused).toBe(false)
+  })
+
+  it('keeps the very short success clip out of achievement rewards and raises reward volume modestly', async () => {
+    const sounds = await loadEffects({ master: 50, effects: 80 })
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.4)
+
+    sounds.playAchievementJingle()
+
+    expect(FakeAudio.instances[0]?.src).toBe('/audio/jingles/Success2.wav')
+    expect(FakeAudio.instances[0]?.volume).toBeCloseTo(0.48)
+    random.mockRestore()
   })
 
   it('stops the previous short effect before playing the next one', async () => {
