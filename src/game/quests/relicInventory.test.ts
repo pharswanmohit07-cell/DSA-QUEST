@@ -149,6 +149,66 @@ describe('seven-guardian relic collection', () => {
     expect(hasPendingEmptyScrollReward()).toBe(true)
   })
 
+
+  it('replays an acknowledged empty-scroll pickup once when migrating a version 1 save', () => {
+    const assignments = {
+      arrays: 'fire-scroll',
+      'stack-operations': 'ice-scroll',
+      queues: 'plant-scroll',
+      'linked-lists': 'rock-scroll',
+      searching: 'thunder-scroll',
+      sorting: 'gold-key',
+      trees: 'silver-key',
+    }
+    localStorage.setItem('dsa-quest-relic-collection-v1', JSON.stringify({
+      version: 1,
+      questAccepted: true,
+      emptyScrollsClaimed: true,
+      emptyScrollRewardSeen: true,
+      emptyScrollsRemaining: 7,
+      assignments,
+      claimedGuardians: [],
+      relicsReturned: false,
+      activeTrial: null,
+    }))
+
+    resetRelicCollectionCache()
+
+    expect(hasPendingEmptyScrollReward()).toBe(true)
+    expect(getRelicCollectionSnapshot().version).toBe(2)
+    expect(JSON.parse(localStorage.getItem('dsa-quest-relic-collection-v1')!).version).toBe(2)
+  })
+
+
+  it('does not replay a legacy pickup after a guardian has already used a scroll', () => {
+    const assignments = {
+      arrays: 'fire-scroll',
+      'stack-operations': 'ice-scroll',
+      queues: 'plant-scroll',
+      'linked-lists': 'rock-scroll',
+      searching: 'thunder-scroll',
+      sorting: 'gold-key',
+      trees: 'silver-key',
+    }
+    localStorage.setItem('dsa-quest-relic-collection-v1', JSON.stringify({
+      version: 1,
+      questAccepted: true,
+      emptyScrollsClaimed: true,
+      emptyScrollRewardSeen: true,
+      emptyScrollsRemaining: 6,
+      assignments,
+      claimedGuardians: ['arrays'],
+      relicsReturned: false,
+      activeTrial: null,
+    }))
+
+    resetRelicCollectionCache()
+
+    expect(hasPendingEmptyScrollReward()).toBe(false)
+    expect(getRelicCollectionSnapshot().emptyScrollsRemaining).toBe(6)
+    expect(getRelicCollectionSnapshot().version).toBe(2)
+  })
+
   it('releases a reserved scroll when a challenge is abandoned', () => {
     acceptRelicCollectionQuest()
     claimEmptyScrolls()

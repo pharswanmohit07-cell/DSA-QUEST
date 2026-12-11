@@ -10,7 +10,7 @@ import { FarmerQueueQuiz } from './FarmerQueueQuiz'
 import { FarmerQueueDeliveryChallenge } from './FarmerQueueDeliveryChallenge'
 import { StackKnowledgeScrollChallenge } from './StackKnowledgeScrollChallenge'
 import { QueueKnowledgeScrollChallenge } from './QueueKnowledgeScrollChallenge'
-import { ArrayManipulationWorkshop } from './ArrayManipulationWorkshop'
+import { ArrayManipulationWorkshop } from './ArrayManipulationWorkshop.tsx'
 import { challengeStore, useChallengeState, VILLAGE_TRAINING_TRIAL_PASS_THRESHOLD } from './challengeStore'
 import './quizChallenge.css'
 

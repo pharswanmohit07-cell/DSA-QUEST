@@ -85,7 +85,6 @@ export function playVoiceCue() {
 const ACHIEVEMENT_JINGLES = [
   '/audio/jingles/LevelUp1.wav',
   '/audio/jingles/LevelUp3.wav',
-  '/audio/jingles/Success1.wav',
   '/audio/jingles/Success2.wav',
   '/audio/jingles/Success3.wav',
   '/audio/jingles/Success4.wav',
@@ -98,8 +97,38 @@ const GAME_OVER_JINGLES = [
   '/audio/jingles/GameOver4.wav',
 ] as const
 
+const preloadedEffectAudio = new Map<string, HTMLAudioElement>()
+const EFFECT_PLAYBACK_START_TIMEOUT_MS = 2200
+const CUTSCENE_PLAYBACK_START_TIMEOUT_MS = 4500
+const REWARD_CUE_VOLUME_MULTIPLIER = 1.2
+
+/** Plays one achievement or success cue after the scene has warmed the clips. */
+function getOrCreateEffectAudio(source: string): HTMLAudioElement {
+  const existing = preloadedEffectAudio.get(source)
+  if (existing) return existing
+
+  const audio = new Audio(source)
+  audio.preload = 'auto'
+  audio.volume = 0
+  preloadedEffectAudio.set(source, audio)
+  audio.addEventListener('error', () => {
+    if (preloadedEffectAudio.get(source) === audio) preloadedEffectAudio.delete(source)
+  }, { once: true })
+  audio.load()
+  return audio
+}
+
+/** Preloads the existing achievement pool during the village scene load. */
+export function preloadAchievementJingles(): void {
+  if (typeof Audio === 'undefined' || readEffectsVolume() <= 0) return
+  for (const source of ACHIEVEMENT_JINGLES) getOrCreateEffectAudio(source)
+}
+
 let activeEffect: HTMLAudioElement | null = null
 let releaseActiveEffectDuck: (() => void) | null = null
+let removeActiveEffectListeners: (() => void) | null = null
+let activeEffectStartCallback: (() => void) | null = null
+let activeEffectStartTimeout: ReturnType<typeof setTimeout> | null = null
 let preloadedCutsceneAudio: HTMLAudioElement | null = null
 let activeCutsceneEffect: HTMLAudioElement | null = null
 let releaseActiveCutsceneDuck: (() => void) | null = null
@@ -129,10 +158,30 @@ export function preloadCutsceneJingle(): void {
 }
 
 function stopActiveEffect() {
-  activeEffect?.pause()
-  releaseActiveEffectDuck?.()
+  const audio = activeEffect
+  const releaseMusicDuck = releaseActiveEffectDuck
+  const removeListeners = removeActiveEffectListeners
+  const pendingStart = activeEffectStartCallback
+
   activeEffect = null
   releaseActiveEffectDuck = null
+  removeActiveEffectListeners = null
+  activeEffectStartCallback = null
+  if (activeEffectStartTimeout !== null) clearTimeout(activeEffectStartTimeout)
+  activeEffectStartTimeout = null
+
+  removeListeners?.()
+  audio?.pause()
+  if (audio) {
+    try {
+      audio.currentTime = 0
+    } catch {
+      // A stale media element should not block scene teardown.
+    }
+  }
+  releaseMusicDuck?.()
+  // If another sound replaces this cue, do not leave its reward reveal waiting.
+  pendingStart?.()
 }
 
 function stopActiveCutsceneEffect() {
@@ -156,50 +205,124 @@ function stopActiveCutsceneEffect() {
   releaseMusicDuck?.()
 }
 
-function playRandomEffect(sources: readonly string[]) {
-  if (typeof Audio === 'undefined') return
+function playRandomEffect(
+  sources: readonly string[],
+  onPlaybackStart?: () => void,
+  volumeMultiplier = 1,
+) {
+  const continueWithoutAudio = () => onPlaybackStart?.()
+  if (typeof Audio === 'undefined' || sources.length === 0) {
+    continueWithoutAudio()
+    return
+  }
 
   const volume = readEffectsVolume()
-  if (volume <= 0) return
+  if (volume <= 0) {
+    continueWithoutAudio()
+    return
+  }
 
   const index = Math.min(sources.length - 1, Math.floor(Math.random() * sources.length))
-  const audio = new Audio(sources[index]!)
-  audio.preload = 'auto'
-  audio.volume = volume
+  const source = sources[index]
+  if (!source) {
+    continueWithoutAudio()
+    return
+  }
 
+  const audio = getOrCreateEffectAudio(source)
   // Acquire the replacement mute lease before releasing the previous one,
   // so background music never flashes back between consecutive jingles.
   const releaseMusicDuck = acquireMusicDuck()
   stopActiveEffect()
+  audio.volume = Math.min(1, volume * volumeMultiplier)
+  try {
+    audio.currentTime = 0
+  } catch {
+    // A reused media element may not be seekable until its metadata is ready.
+  }
+
   activeEffect = audio
   releaseActiveEffectDuck = releaseMusicDuck
+
   let released = false
+  let notified = false
+  let removeListeners: () => void = () => {}
+
+  const notifyPlaybackStart = () => {
+    if (notified) return
+    notified = true
+    if (activeEffect === audio && activeEffectStartCallback === notifyPlaybackStart) {
+      activeEffectStartCallback = null
+      if (activeEffectStartTimeout !== null) clearTimeout(activeEffectStartTimeout)
+      activeEffectStartTimeout = null
+    }
+    onPlaybackStart?.()
+  }
+
   const release = () => {
     if (released) return
     released = true
+    removeListeners()
     if (activeEffect === audio) {
       activeEffect = null
       releaseActiveEffectDuck = null
+      removeActiveEffectListeners = null
+      if (activeEffectStartCallback === notifyPlaybackStart) activeEffectStartCallback = null
+      if (activeEffectStartTimeout !== null) clearTimeout(activeEffectStartTimeout)
+      activeEffectStartTimeout = null
     }
     releaseMusicDuck()
   }
-  audio.addEventListener('ended', release, { once: true })
-  audio.addEventListener('error', release, { once: true })
+
+  const onEnded = () => {
+    notifyPlaybackStart()
+    release()
+  }
+  const onError = () => {
+    if (preloadedEffectAudio.get(source) === audio) preloadedEffectAudio.delete(source)
+    release()
+    notifyPlaybackStart()
+  }
+
+  audio.addEventListener('ended', onEnded, { once: true })
+  audio.addEventListener('error', onError, { once: true })
+  removeListeners = () => {
+    audio.removeEventListener('ended', onEnded)
+    audio.removeEventListener('error', onError)
+  }
+  removeActiveEffectListeners = removeListeners
+  activeEffectStartCallback = notifyPlaybackStart
+  activeEffectStartTimeout = setTimeout(() => {
+    if (notified || released) return
+    audio.pause()
+    try {
+      audio.currentTime = 0
+    } catch {
+      // If playback never starts, do not let a late cue play over the next screen.
+    }
+    release()
+    notifyPlaybackStart()
+  }, EFFECT_PLAYBACK_START_TIMEOUT_MS)
 
   try {
     const playback = audio.play()
-    if (playback && typeof playback.catch === 'function') {
-      void playback.catch(release)
+    if (playback && typeof playback.then === 'function') {
+      void playback.then(notifyPlaybackStart, () => {
+        release()
+        notifyPlaybackStart()
+      })
+    } else {
+      notifyPlaybackStart()
     }
   } catch {
-    // A failed short effect must never interrupt gameplay or leave music muted.
     release()
+    notifyPlaybackStart()
   }
 }
 
 /** Plays one random Level Up or Success clip for a completed milestone. */
-export function playAchievementJingle() {
-  playRandomEffect(ACHIEVEMENT_JINGLES)
+export function playAchievementJingle(onPlaybackStart?: () => void) {
+  playRandomEffect(ACHIEVEMENT_JINGLES, onPlaybackStart, REWARD_CUE_VOLUME_MULTIPLIER)
 }
 
 /** Plays one random Game Over clip after the player exhausts all hearts. */
@@ -208,8 +331,8 @@ export function playGameOverJingle() {
 }
 
 /** Plays the Ninja Adventure success cue when the player receives blank scroll supplies. */
-export function playScrollPickupCue() {
-  playRandomEffect(['/audio/jingles/Success1.wav'])
+export function playScrollPickupCue(onPlaybackStart?: () => void) {
+  playRandomEffect(['/audio/jingles/Success2.wav'], onPlaybackStart, REWARD_CUE_VOLUME_MULTIPLIER)
 }
 
 /**
@@ -219,23 +342,23 @@ export function playScrollPickupCue() {
 export function playCutsceneJingle(onEventStart?: () => void) {
   stopActiveCutsceneEffect()
   const playbackId = cutscenePlaybackId
-  let visualsStarted = false
-  const startVisuals = () => {
-    if (visualsStarted || playbackId !== cutscenePlaybackId) return
-    visualsStarted = true
-    onEventStart?.()
-  }
+  let released = false
+  let playbackStarted = false
+  let releaseMusicDuck: (() => void) | null = null
+  let startTimeout: ReturnType<typeof setTimeout> | null = null
+  let fallbackStartTimeout: ReturnType<typeof setTimeout> | null = null
+  let firstStartFrame: number | null = null
+  let secondStartFrame: number | null = null
+  let removeListeners: () => void = () => {}
 
-  if (typeof Audio === 'undefined') {
-    startVisuals()
-    return
-  }
+  // Start the camera/banner choreography immediately. The audio is queued for
+  // the second paint so at least one frame of the reveal is visible before its cue.
+  onEventStart?.()
+
+  if (typeof Audio === 'undefined') return
 
   const volume = readEffectsVolume()
-  if (volume <= 0) {
-    startVisuals()
-    return
-  }
+  if (volume <= 0) return
 
   preloadCutsceneJingle()
   const audio = preloadedCutsceneAudio ?? new Audio('/audio/jingles/LevelUp2.wav')
@@ -247,51 +370,105 @@ export function playCutsceneJingle(onEventStart?: () => void) {
   }
   audio.volume = volume
 
-  const releaseMusicDuck = acquireMusicDuck()
   activeCutsceneEffect = audio
   activeCutscenePlaybackId = playbackId
-  releaseActiveCutsceneDuck = releaseMusicDuck
 
-  let released = false
-  const onEnded = () => release()
-  const onError = () => {
-    if (preloadedCutsceneAudio === audio) preloadedCutsceneAudio = null
-    release()
+  const cancelScheduledPlayback = () => {
+    if (typeof window !== 'undefined') {
+      if (firstStartFrame !== null) window.cancelAnimationFrame(firstStartFrame)
+      if (secondStartFrame !== null) window.cancelAnimationFrame(secondStartFrame)
+    }
+    firstStartFrame = null
+    secondStartFrame = null
+    if (fallbackStartTimeout !== null) clearTimeout(fallbackStartTimeout)
+    fallbackStartTimeout = null
   }
-  removeActiveCutsceneListeners = () => {
-    audio.removeEventListener('ended', onEnded)
-    audio.removeEventListener('error', onError)
-  }
+
   const release = () => {
     if (released) return
     released = true
-    removeActiveCutsceneListeners?.()
-    removeActiveCutsceneListeners = null
+    cancelScheduledPlayback()
+    removeListeners()
+    if (removeActiveCutsceneListeners === removeListeners) {
+      removeActiveCutsceneListeners = null
+    }
     if (activeCutsceneEffect === audio && activeCutscenePlaybackId === playbackId) {
       activeCutsceneEffect = null
       activeCutscenePlaybackId = null
       releaseActiveCutsceneDuck = null
     }
-    releaseMusicDuck()
+    releaseMusicDuck?.()
   }
+
+  const onEnded = () => release()
+  const onError = () => {
+    if (preloadedCutsceneAudio === audio) preloadedCutsceneAudio = null
+    release()
+  }
+
+  const onPlaybackStart = () => {
+    if (released || playbackId !== cutscenePlaybackId) {
+      audio.pause()
+      return
+    }
+    if (playbackStarted) return
+    playbackStarted = true
+    // Duck the village music only once the delayed cue actually begins playing.
+    releaseMusicDuck = acquireMusicDuck()
+    releaseActiveCutsceneDuck = releaseMusicDuck
+    if (startTimeout !== null) clearTimeout(startTimeout)
+    startTimeout = null
+  }
+
+  const startPlayback = () => {
+    firstStartFrame = null
+    secondStartFrame = null
+    fallbackStartTimeout = null
+    if (released || playbackId !== cutscenePlaybackId) return
+    try {
+      const playback = audio.play()
+      if (playback && typeof playback.then === 'function') {
+        void playback.then(onPlaybackStart, release)
+      } else {
+        onPlaybackStart()
+      }
+    } catch {
+      release()
+    }
+  }
+
+  removeListeners = () => {
+    audio.removeEventListener('ended', onEnded)
+    audio.removeEventListener('error', onError)
+    if (startTimeout !== null) clearTimeout(startTimeout)
+    startTimeout = null
+    cancelScheduledPlayback()
+  }
+  removeActiveCutsceneListeners = removeListeners
 
   audio.addEventListener('ended', onEnded, { once: true })
   audio.addEventListener('error', onError, { once: true })
 
-  // Skip an unbuffered cue rather than letting it arrive after its reveal.
-  if (audio.readyState < 2) {
+  // If playback never starts, stop it so a late download cannot overlap a later screen.
+  startTimeout = setTimeout(() => {
+    if (playbackStarted || released) return
+    audio.pause()
+    try {
+      audio.currentTime = 0
+    } catch {
+      // A late-loading cue must not play over a later scene.
+    }
     release()
-    startVisuals()
-    return
-  }
+  }, CUTSCENE_PLAYBACK_START_TIMEOUT_MS)
 
-  try {
-    const playback = audio.play()
-    if (playback && typeof playback.catch === 'function') void playback.catch(release)
-    startVisuals()
-  } catch {
-    release()
-    startVisuals()
+  if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+    firstStartFrame = window.requestAnimationFrame(() => {
+      firstStartFrame = null
+      if (released || playbackId !== cutscenePlaybackId) return
+      secondStartFrame = window.requestAnimationFrame(startPlayback)
+    })
+  } else {
+    fallbackStartTimeout = setTimeout(startPlayback, 32)
   }
 }
 

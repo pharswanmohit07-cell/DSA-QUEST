@@ -1,3 +1,5 @@
+import { useEffect } from 'react'
+import { playAchievementJingle, playScrollPickupCue } from '../../audio/soundEffects'
 import type { CampaignTopicId } from './questTypes'
 import type { RelicReward } from './relicInventory'
 import type { RelicRewardClaimDetail } from './relicRewardEvents'
@@ -62,6 +64,23 @@ export function RelicRewardReveal({
   const nextGuardian = NEXT_GUARDIAN[detail.guardian]
   const isFinalGuardian = detail.guardian === 'trees'
 
+  useEffect(() => {
+    let firstFrame: number | null = null
+    let secondFrame: number | null = null
+    firstFrame = window.requestAnimationFrame(() => {
+      firstFrame = null
+      secondFrame = window.requestAnimationFrame(() => {
+        secondFrame = null
+        if (detail.reward.endsWith('-scroll')) playScrollPickupCue()
+        else playAchievementJingle()
+      })
+    })
+    return () => {
+      if (firstFrame !== null) window.cancelAnimationFrame(firstFrame)
+      if (secondFrame !== null) window.cancelAnimationFrame(secondFrame)
+    }
+  }, [detail.guardian, detail.reward])
+
   return (
     <div
       className="empty-scroll-reward-overlay"
@@ -83,7 +102,7 @@ export function RelicRewardReveal({
         <p className="empty-scroll-reward-eyebrow">
           {isScroll ? 'Guardian knowledge recorded' : 'Guardian treasure recovered'}
         </p>
-        <h2 id="relic-reward-title">{rewardName.toUpperCase()} OBTAINED</h2>
+        <h2 id="relic-reward-title">{isScroll ? 'FILLED ' : ''}{rewardName.toUpperCase()} OBTAINED</h2>
         <div className="empty-scroll-reward-stage" aria-hidden="true">
           <span className="empty-scroll-reward-aura" />
           <span className="empty-scroll-reward-ring" />
@@ -91,7 +110,7 @@ export function RelicRewardReveal({
         </div>
         <p className="empty-scroll-reward-copy">
           {isScroll
-            ? GUARDIAN_NAMES[detail.guardian] + ' has inscribed your empty scroll with protected knowledge.'
+            ? GUARDIAN_NAMES[detail.guardian] + ' has filled your empty scroll with protected knowledge.'
             : 'The guardian has entrusted you with the ' + rewardName + '.'}
         </p>
         <p className="empty-scroll-reward-copy">

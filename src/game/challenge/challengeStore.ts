@@ -9,7 +9,7 @@ import type {
   GuardianCampaignTopicId,
   GuardianCampaignMode,
 } from './challengeTypes'
-import { getQueueDeliveryParcel, QUEUE_DELIVERY_MANIFEST, QUEUE_SUPPLY_CAPACITY, QUEUE_SUPPLY_STEPS } from './queueChallenge'
+import { getQueueDeliveryParcel, QUEUE_DELIVERY_MANIFEST, QUEUE_SUPPLY_CAPACITY, QUEUE_SUPPLY_STEPS } from './queueChallengeData'
 import { selectArrayQuizQuestions, selectQueueQuizQuestions, selectStackQuizQuestions } from './questionBank'
 import { readTopicQuestionHistory, writeTopicQuestionHistory } from './questionBankHistory'
 import {
@@ -22,13 +22,14 @@ import {
 } from './samuraiStackChallenge'
 import type { QuizQuestion, QuizStatus } from './challengeTypes'
 import { QuestManager } from '../quests/QuestManager'
+import type { CampaignTopicId } from '../quests/questTypes'
 import { startAdventureMusic, startKnowledgeTrialMusic } from '../../audio/music'
 import { playAchievementJingle, playGameOverJingle } from '../../audio/soundEffects'
 import { gradeInteractiveChallenge, gradeStackOperations } from '../quests/masteryGrading'
 import { setArraysCampaignStage } from '../quests/arraysCampaignStages'
 import { getNpcCampaignStage, setNpcCampaignStage } from '../quests/npcCampaignStages'
 import { claimKnowledgeScroll, hasKnowledgeScroll } from '../quests/knowledgeScrolls'
-import { beginRelicTrial, finishRelicTrial } from '../quests/relicInventory'
+import { beginRelicTrial, finishRelicTrial, type RelicRewardResult } from '../quests/relicInventory'
 import { dispatchRelicRewardClaimed } from '../quests/relicRewardEvents'
 import {
   ARRAY_WORKSHOP_INITIAL_VALUES,
@@ -251,7 +252,21 @@ function beginSamuraiStackQuizAttempt() {
   emit()
 }
 
+function completeGuardianRelicTrial(
+  topicId: CampaignTopicId,
+  passed: boolean,
+): RelicRewardResult {
+  const result = finishRelicTrial(topicId, passed)
+  if (result.status === 'awarded') {
+    // Publish the reward first; the mounted reveal plays its cue after it is visible.
+    dispatchRelicRewardClaimed({ guardian: topicId, reward: result.reward })
+  }
+  return result
+}
+
 export const challengeStore = {
+  completeGuardianRelicTrial,
+
   /** Starts one of the four later guardian topics through the shared Learn/Quiz/Implement flow. */
   openGuardianCampaignExperience(topicId: GuardianCampaignTopicId): boolean {
     if (state.activeChallenge || !QuestManager.startTopic(topicId)) return false
@@ -303,12 +318,8 @@ export const challengeStore = {
     const mode: GuardianCampaignMode = state.guardianCampaignMode ?? 'mastery'
     let succeeded = false
     if (mode === 'relic') {
-      const result = finishRelicTrial(topicId, passed)
+      const result = completeGuardianRelicTrial(topicId, passed)
       succeeded = result.status === 'awarded'
-      if (result.status === 'awarded') {
-        playAchievementJingle()
-        dispatchRelicRewardClaimed({ guardian: topicId, reward: result.reward })
-      }
     } else {
       if (QuestManager.getCampaign().activeTopicId !== topicId) return false
       succeeded = QuestManager.completeTopic(topicId, {

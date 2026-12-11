@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { challengeStore } from './challengeStore'
-import { QUEUE_DELIVERY_MANIFEST, QUEUE_SUPPLY_STEPS } from './queueChallenge'
+import { QUEUE_DELIVERY_MANIFEST, QUEUE_SUPPLY_STEPS } from './queueChallengeData'
 import { QuestManager } from '../quests/QuestManager'
 
 function unlockQueuePrerequisites() {

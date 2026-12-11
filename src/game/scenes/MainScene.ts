@@ -22,7 +22,6 @@ import {
   acceptRelicCollectionQuest,
   beginRelicTrial,
   claimEmptyScrolls,
-  finishRelicTrial,
   getRelicCollectionSnapshot,
   getRelicTrialAccess,
   hasPendingEmptyScrollReward,
@@ -33,7 +32,6 @@ import { getDojoSamuraiOpeningNode, isVillageTrainingRouteEligible } from '../qu
 import { getVillageGuideOpeningRoute } from '../quests/villageGuideArraysRouting'
 import { getFarmerQueueOpeningRoute } from '../quests/farmerQueueRouting'
 import { getCampaignTopicForNpcId, getMainCampaignBlocker } from '../quests/mainCampaignRouting'
-import { dispatchRelicRewardClaimed } from '../quests/relicRewardEvents'
 import {
   advanceElderPrologueStageForChallenge,
   readElderPrologueStage,
@@ -43,7 +41,7 @@ import { getPlayerProfile } from '../stats/playerStats'
 import { NameTag, NAME_TAG_STYLE, NPC_TAG_SHOW_DISTANCE, NPC_TAG_HIDE_DISTANCE, NPC_TAG_FADE_MS } from '../playerNameTag'
 import { challengeStore, registerChallengeSceneBridge } from '../challenge/challengeStore'
 import { startAdventureMusic } from '../../audio/music'
-import { playCutsceneJingle, playScrollPickupCue, preloadCutsceneJingle, stopSoundEffects } from '../../audio/soundEffects'
+import { playCutsceneJingle, preloadAchievementJingles, preloadCutsceneJingle, stopSoundEffects } from '../../audio/soundEffects'
 import { getCampaignRevealTimeline } from './campaignRevealTimeline'
 import type { ChallengeId, GuardianCampaignTopicId } from '../challenge/challengeTypes'
 import { getRandomArrayStackTarget } from '../challenge/arrayStackTargets'
@@ -403,6 +401,7 @@ export class MainScene extends Phaser.Scene {
     // Warm the story cue while Phaser loads world assets, long before the
     // player reaches the gate. This prevents a visible/audio cold-start pause.
     preloadCutsceneJingle()
+    preloadAchievementJingles()
     window.dispatchEvent(new CustomEvent<number>('dsaq:loading-progress', { detail: 0 }))
     this.load.on('progress', (value: number) => {
       window.dispatchEvent(new CustomEvent<number>('dsaq:loading-progress', { detail: value }))
@@ -1212,8 +1211,8 @@ export class MainScene extends Phaser.Scene {
     body.setVelocity(0, 0)
 
     camera.stopFollow()
-    // Wait for the browser to confirm that the WAV is playing before starting
-    // the camera and gate effects. Muted/blocked audio calls this immediately.
+    // Begin the reveal choreography first; the sound helper waits for two
+    // rendered frames before playing the cue so the audio cannot lead the scene.
     playCutsceneJingle(() => {
       this.showCampaignRevealBanner(title, message)
       if (playGateEffects) this.playGateOpeningCelebration()
@@ -2850,7 +2849,7 @@ export class MainScene extends Phaser.Scene {
   /** Shows the blank-scroll pickup once the reward is in persistent inventory. */
   private revealEmptyScrollRewardIfPending() {
     if (!hasPendingEmptyScrollReward()) return
-    playScrollPickupCue()
+    // Let the mounted reward reveal play its pickup cue after the first visible frames.
     window.dispatchEvent(new Event('dsaq:empty-scrolls-claimed'))
   }
 
@@ -2999,10 +2998,7 @@ export class MainScene extends Phaser.Scene {
       if (completedSuccessfully) {
         claimKnowledgeScroll(guardian)
       }
-      const rewardResult = finishRelicTrial(guardian, completedSuccessfully)
-      if (rewardResult.status === 'awarded') {
-        dispatchRelicRewardClaimed({ guardian, reward: rewardResult.reward })
-      }
+      challengeStore.completeGuardianRelicTrial(guardian, completedSuccessfully)
       this.resumePlayerControls()
       return
     }

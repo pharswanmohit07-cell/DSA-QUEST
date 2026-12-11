@@ -10,7 +10,7 @@ export const RELIC_REWARDS = [
 ] as const
 export type RelicReward = (typeof RELIC_REWARDS)[number]
 export type RelicCollectionState = {
-  version: 1
+  version: 2
   questAccepted: boolean
   emptyScrollsClaimed: boolean
   emptyScrollRewardSeen: boolean
@@ -45,7 +45,7 @@ function shuffleRewards(random: () => number): Record<CampaignTopicId, RelicRewa
 
 function createInitialState(): RelicCollectionState {
   return {
-    version: 1,
+    version: 2,
     questAccepted: false,
     emptyScrollsClaimed: false,
     emptyScrollRewardSeen: false,
@@ -64,9 +64,9 @@ function isGuardian(value: unknown): value is CampaignTopicId {
 }
 function parseState(value: unknown): RelicCollectionState | null {
   if (!value || typeof value !== 'object') return null
-  const candidate = value as Partial<RelicCollectionState>
+  const candidate = value as Omit<Partial<RelicCollectionState>, 'version'> & { version?: unknown }
   if (
-    candidate.version !== 1 ||
+    (candidate.version !== 1 && candidate.version !== 2) ||
     typeof candidate.questAccepted !== 'boolean' ||
     typeof candidate.emptyScrollsClaimed !== 'boolean' ||
     (candidate.emptyScrollRewardSeen !== undefined && typeof candidate.emptyScrollRewardSeen !== 'boolean') ||
@@ -95,13 +95,20 @@ function parseState(value: unknown): RelicCollectionState | null {
     ? Math.max(0, RELIC_GUARDIANS.length - claimedGuardians.length)
     : 0
   const inventoryWasInconsistent = candidate.emptyScrollsRemaining !== expectedRemaining
+  // Version 1 previews could mark the first pickup as seen even when players
+  // had not started a guardian trial. Replay that one-time reveal after the
+  // visual/audio correction, but never interrupt a collection already underway.
+  const replayLegacyPickup = candidate.version === 1 && emptyScrollsClaimed && claimedGuardians.length === 0
 
   return {
-    version: 1,
+    version: 2,
     questAccepted: candidate.questAccepted,
     emptyScrollsClaimed,
-    // Re-show the pickup after repairing an inconsistent save.
-    emptyScrollRewardSeen: inventoryWasInconsistent ? false : candidate.emptyScrollRewardSeen === true,
+    // Re-show the pickup after repairing an inconsistent save or migrating an
+    // untouched seven-scroll collection from the previous reward presentation.
+    emptyScrollRewardSeen: inventoryWasInconsistent || replayLegacyPickup
+      ? false
+      : candidate.emptyScrollRewardSeen === true,
     emptyScrollsRemaining: expectedRemaining,
     assignments,
     claimedGuardians,
@@ -116,9 +123,20 @@ function readState(): RelicCollectionState {
   try {
     const raw = typeof window === 'undefined' ? null : window.localStorage.getItem(STORAGE_KEY)
     if (raw) {
-      const parsed = parseState(JSON.parse(raw) as unknown)
+      const stored = JSON.parse(raw) as unknown
+      const parsed = parseState(stored)
       if (parsed) {
         cachedState = parsed
+        const storedVersion = stored && typeof stored === 'object'
+          ? (stored as { version?: unknown }).version
+          : undefined
+        if (storedVersion !== parsed.version) {
+          try {
+            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed))
+          } catch {
+            // Keep the migrated state in memory when storage is unavailable.
+          }
+        }
         return parsed
       }
     }
@@ -246,12 +264,18 @@ export function resetRelicCollectionCache(): void {
   cachedState = null
   for (const listener of [...listeners]) listener()
 }
-export function clearRelicCollection(): void {
-  cachedState = null
+export function clearRelicCollection(): boolean {
   try {
-    if (typeof window !== 'undefined') window.localStorage.removeItem(STORAGE_KEY)
+    if (typeof window !== 'undefined') {
+      window.localStorage.removeItem(STORAGE_KEY)
+      if (window.localStorage.getItem(STORAGE_KEY) !== null) return false
+    }
   } catch {
-    // The session cache is still cleared when storage is unavailable.
+    // A new campaign must not start while a previous relic save can still load.
+    return false
   }
+
+  cachedState = null
   for (const listener of [...listeners]) listener()
+  return true
 }

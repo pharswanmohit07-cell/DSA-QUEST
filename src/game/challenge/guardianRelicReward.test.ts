@@ -2,21 +2,26 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { challengeStore } from './challengeStore'
 import { QuestManager } from '../quests/QuestManager'
 import {
+  RELIC_GUARDIANS,
   acceptRelicCollectionQuest,
+  beginRelicTrial,
   claimEmptyScrolls,
   clearRelicCollection,
   getRelicCollectionSnapshot,
 } from '../quests/relicInventory'
 import { RELIC_REWARD_CLAIMED_EVENT } from '../quests/relicRewardEvents'
 
+const soundEffectsMock = vi.hoisted(() => ({
+  playAchievementJingle: vi.fn<(onPlaybackStart?: () => void) => void>(),
+  playScrollPickupCue: vi.fn<(onPlaybackStart?: () => void) => void>(),
+  playGameOverJingle: vi.fn(),
+}))
+
 vi.mock('../../audio/music', () => ({
   startAdventureMusic: vi.fn(),
   startKnowledgeTrialMusic: vi.fn(),
 }))
-vi.mock('../../audio/soundEffects', () => ({
-  playAchievementJingle: vi.fn(),
-  playGameOverJingle: vi.fn(),
-}))
+vi.mock('../../audio/soundEffects', () => soundEffectsMock)
 
 function completeTopic(topic: 'arrays' | 'stack-operations' | 'queues' | 'linked-lists') {
   expect(QuestManager.startTopic(topic)).toBe(true)
@@ -30,6 +35,8 @@ beforeEach(() => {
   clearRelicCollection()
   expect(acceptRelicCollectionQuest()).toBe(true)
   expect(claimEmptyScrolls()).toBe('claimed')
+  soundEffectsMock.playAchievementJingle.mockClear()
+  soundEffectsMock.playScrollPickupCue.mockClear()
 })
 
 afterEach(() => {
@@ -40,6 +47,37 @@ afterEach(() => {
 })
 
 describe('later guardian relic challenge', () => {
+  it('awards each guardian relic and publishes its reveal without playing audio in the challenge store', () => {
+    const listener = vi.fn()
+    window.addEventListener(RELIC_REWARD_CLAIMED_EVENT, listener)
+
+    for (const [index, guardian] of RELIC_GUARDIANS.entries()) {
+      const assigned = getRelicCollectionSnapshot().assignments[guardian]
+      expect(beginRelicTrial(guardian, true)).toBe('ready')
+      expect(challengeStore.completeGuardianRelicTrial(guardian, true))
+        .toEqual({ status: 'awarded', reward: assigned })
+      expect(challengeStore.completeGuardianRelicTrial(guardian, true).status).toBe('not-active')
+      expect(listener).toHaveBeenCalledTimes(index + 1)
+    }
+    expect(soundEffectsMock.playScrollPickupCue).not.toHaveBeenCalled()
+    expect(soundEffectsMock.playAchievementJingle).not.toHaveBeenCalled()
+
+    window.removeEventListener(RELIC_REWARD_CLAIMED_EVENT, listener)
+    expect(getRelicCollectionSnapshot().emptyScrollsRemaining).toBe(0)
+    expect(getRelicCollectionSnapshot().claimedGuardians).toEqual(RELIC_GUARDIANS)
+    expect(listener.mock.calls.map(([event]) => (event as CustomEvent).detail))
+      .toEqual(RELIC_GUARDIANS.map((guardian) => ({
+        guardian,
+        reward: getRelicCollectionSnapshot().assignments[guardian],
+      })))
+    const scrollCount = RELIC_GUARDIANS.filter((guardian) =>
+      getRelicCollectionSnapshot().assignments[guardian].endsWith('-scroll'),
+    ).length
+    expect(scrollCount).toBeGreaterThan(0)
+    expect(soundEffectsMock.playScrollPickupCue).not.toHaveBeenCalled()
+    expect(soundEffectsMock.playAchievementJingle).not.toHaveBeenCalled()
+  })
+
   it('consumes one empty scroll and reveals the guardian-assigned relic after a pass', () => {
     completeTopic('arrays')
     completeTopic('stack-operations')
@@ -50,13 +88,17 @@ describe('later guardian relic challenge', () => {
     window.addEventListener(RELIC_REWARD_CLAIMED_EVENT, listener)
 
     expect(challengeStore.openGuardianRelicTrialExperience('linked-lists')).toBe(true)
+    soundEffectsMock.playAchievementJingle.mockClear()
     expect(challengeStore.finishGuardianCampaignExperience('linked-lists', true, 0, 0)).toBe(true)
+    expect(challengeStore.completeGuardianRelicTrial('linked-lists', true).status).toBe('not-active')
 
     window.removeEventListener(RELIC_REWARD_CLAIMED_EVENT, listener)
     expect(getRelicCollectionSnapshot().emptyScrollsRemaining).toBe(6)
     expect(getRelicCollectionSnapshot().claimedGuardians).toContain('linked-lists')
     expect(listener).toHaveBeenCalledOnce()
     expect((listener.mock.calls[0][0] as CustomEvent).detail).toEqual({ guardian: 'linked-lists', reward: assigned })
+    expect(soundEffectsMock.playAchievementJingle).not.toHaveBeenCalled()
+    expect(soundEffectsMock.playScrollPickupCue).not.toHaveBeenCalled()
   })
 
   it('releases the reserved empty scroll when the player leaves without passing', () => {
