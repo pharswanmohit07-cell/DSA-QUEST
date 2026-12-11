@@ -1,3 +1,5 @@
+import { useEffect } from 'react'
+import { playAchievementJingle, playScrollPickupCue } from '../../audio/soundEffects'
 import type { CampaignTopicId } from './questTypes'
 import type { RelicReward } from './relicInventory'
 import type { RelicRewardClaimDetail } from './relicRewardEvents'
@@ -61,6 +63,23 @@ export function RelicRewardReveal({
   const isScroll = detail.reward.endsWith('-scroll')
   const nextGuardian = NEXT_GUARDIAN[detail.guardian]
   const isFinalGuardian = detail.guardian === 'trees'
+
+  useEffect(() => {
+    let firstFrame: number | null = null
+    let secondFrame: number | null = null
+    firstFrame = window.requestAnimationFrame(() => {
+      firstFrame = null
+      secondFrame = window.requestAnimationFrame(() => {
+        secondFrame = null
+        if (detail.reward.endsWith('-scroll')) playScrollPickupCue()
+        else playAchievementJingle()
+      })
+    })
+    return () => {
+      if (firstFrame !== null) window.cancelAnimationFrame(firstFrame)
+      if (secondFrame !== null) window.cancelAnimationFrame(secondFrame)
+    }
+  }, [detail.guardian, detail.reward])
 
   return (
     <div
