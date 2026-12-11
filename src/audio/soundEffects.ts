@@ -85,7 +85,6 @@ export function playVoiceCue() {
 const ACHIEVEMENT_JINGLES = [
   '/audio/jingles/LevelUp1.wav',
   '/audio/jingles/LevelUp3.wav',
-  '/audio/jingles/Success1.wav',
   '/audio/jingles/Success2.wav',
   '/audio/jingles/Success3.wav',
   '/audio/jingles/Success4.wav',
@@ -101,6 +100,7 @@ const GAME_OVER_JINGLES = [
 const preloadedEffectAudio = new Map<string, HTMLAudioElement>()
 const EFFECT_PLAYBACK_START_TIMEOUT_MS = 2200
 const CUTSCENE_PLAYBACK_START_TIMEOUT_MS = 4500
+const REWARD_CUE_VOLUME_MULTIPLIER = 1.2
 
 /** Plays one achievement or success cue after the scene has warmed the clips. */
 function getOrCreateEffectAudio(source: string): HTMLAudioElement {
@@ -205,7 +205,11 @@ function stopActiveCutsceneEffect() {
   releaseMusicDuck?.()
 }
 
-function playRandomEffect(sources: readonly string[], onPlaybackStart?: () => void) {
+function playRandomEffect(
+  sources: readonly string[],
+  onPlaybackStart?: () => void,
+  volumeMultiplier = 1,
+) {
   const continueWithoutAudio = () => onPlaybackStart?.()
   if (typeof Audio === 'undefined' || sources.length === 0) {
     continueWithoutAudio()
@@ -230,7 +234,7 @@ function playRandomEffect(sources: readonly string[], onPlaybackStart?: () => vo
   // so background music never flashes back between consecutive jingles.
   const releaseMusicDuck = acquireMusicDuck()
   stopActiveEffect()
-  audio.volume = volume
+  audio.volume = Math.min(1, volume * volumeMultiplier)
   try {
     audio.currentTime = 0
   } catch {
@@ -318,7 +322,7 @@ function playRandomEffect(sources: readonly string[], onPlaybackStart?: () => vo
 
 /** Plays one random Level Up or Success clip for a completed milestone. */
 export function playAchievementJingle(onPlaybackStart?: () => void) {
-  playRandomEffect(ACHIEVEMENT_JINGLES, onPlaybackStart)
+  playRandomEffect(ACHIEVEMENT_JINGLES, onPlaybackStart, REWARD_CUE_VOLUME_MULTIPLIER)
 }
 
 /** Plays one random Game Over clip after the player exhausts all hearts. */
@@ -328,7 +332,7 @@ export function playGameOverJingle() {
 
 /** Plays the Ninja Adventure success cue when the player receives blank scroll supplies. */
 export function playScrollPickupCue(onPlaybackStart?: () => void) {
-  playRandomEffect(['/audio/jingles/Success1.wav'], onPlaybackStart)
+  playRandomEffect(['/audio/jingles/Success2.wav'], onPlaybackStart, REWARD_CUE_VOLUME_MULTIPLIER)
 }
 
 /**
