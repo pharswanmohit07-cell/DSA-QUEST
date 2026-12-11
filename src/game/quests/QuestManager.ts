@@ -37,6 +37,7 @@ import { clearElderPrologueStage } from './elderLearningStages'
 import { clearKnowledgeScrolls } from './knowledgeScrolls'
 import { clearArraysCampaignStage } from './arraysCampaignStages'
 import { clearNpcCampaignStages } from './npcCampaignStages'
+import { clearRelicCollection } from './relicInventory'
 
 /**
  * Central quest state manager.
@@ -717,7 +718,11 @@ export const QuestManager = {
     try {
       // The Elder prologue has its own versioned key; clear it as part of a
       // new-campaign reset so progress from the previous campaign cannot leak.
-      if (!clearElderPrologueStage() || !clearKnowledgeScrolls()) return false
+      if (
+        !clearElderPrologueStage() ||
+        !clearKnowledgeScrolls() ||
+        !clearRelicCollection()
+      ) return false
       clearArraysCampaignStage()
       clearNpcCampaignStages()
       for (const key of [LEGACY_SAVE_KEY, V2_SAVE_KEY, SAVE_KEY]) {
