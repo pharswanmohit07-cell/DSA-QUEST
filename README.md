@@ -168,3 +168,12 @@ Production deployment is managed through the repository's connected Vercel proje
 ---
 
 DSA Quest is developed as a college Project-Based Learning (PBL) project. Its focus is to make DSA concepts easier to understand through visual interaction and game-based practice.
+
+
+## Screenshots
+
+![DSA Quest village overworld menu](docs/screenshots/village-overworld-menu.png)
+
+![DSA Quest home screen](docs/screenshots/home-screen.png)
+
+![DSA Quest home screen in WebP format](docs/screenshots/home-screen.webp)
