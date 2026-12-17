@@ -6,7 +6,7 @@ import { StatsPanel } from './StatsPanel'
 import { AdminPanel } from '../game/account/AdminPanel'
 import type { Settings } from './SettingsScreen'
 import { QuestManager } from '../game/quests/QuestManager'
-import homeReferenceUrl from '../../Home Screen.webp'
+import homeReferenceUrl from '../../docs/screenshots/home-screen.webp'
 import {
   muteHomeMusic,
   preloadCutsceneMusic,
