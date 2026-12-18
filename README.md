@@ -89,12 +89,14 @@ Vite prints the local development URL in the terminal.
 
 The game can be played offline without configuring Supabase. Supabase configuration is only needed for player accounts and administrator account tools.
 
-Create a root-level .env.local file:
+Create a root-level `.env.local` file with these names. The values below are example placeholders only:
 
-~~~env
-VITE_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
-VITE_SUPABASE_ANON_KEY=YOUR_PUBLISHABLE_OR_ANON_KEY
-~~~
+| Name | Example |
+| --- | --- |
+| `VITE_SUPABASE_URL` | `https://example-project.supabase.co` |
+| `VITE_SUPABASE_ANON_KEY` | `replace-with-publishable-or-anon-key` |
+
+Do not place a Supabase service-role key or any other secret in a `VITE_` variable, because Vite exposes these values to the browser.
 
 Use only the browser-safe publishable/anon key. **Never put a Supabase service-role key or other secret key in a VITE_ variable**, because Vite exposes these values to the browser.
 
