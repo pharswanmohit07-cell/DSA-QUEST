@@ -2,7 +2,7 @@
 
 **DSA Quest** is a pixel-art browser RPG that helps BCA and B.Tech students learn Data Structures and Algorithms through exploration, visual lessons, quests and interactive challenges.
 
-The game combines a React interface with a Phaser-powered village world. Players explore, interact with the Elder, learn core concepts and practise them through quizzes and hands-on activities.
+The game combines a React interface with a Phaser-powered village world. It is aimed at BCA and B.Tech students who want a visual, game-based introduction to core DSA topics. Players explore, interact with the Elder, learn concepts and practise them through quizzes and hands-on activities.
 
 **[Play DSA Quest](https://dsa-quest-delta.vercel.app)**
 
@@ -177,3 +177,12 @@ DSA Quest is developed as a college Project-Based Learning (PBL) project. Its fo
 ![DSA Quest home screen](docs/screenshots/home-screen.png)
 
 ![DSA Quest home screen in WebP format](docs/screenshots/home-screen.webp)
+
+
+## Project status
+
+In progress. The village, introductory array lesson, quiz, stack practice, player progression foundation, and a separate JavaScript sorting exercise are present. The seven-topic campaign is not yet complete as seven fully playable quest lines; see the campaign roadmap above.
+
+## License
+
+An MIT License is proposed in the separate open [PR #62](https://github.com/pharswanmohit07-cell/DSA-QUEST/pull/62). It is not yet merged into the default branch.
