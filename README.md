@@ -168,3 +168,10 @@ Production deployment is managed through the repository's connected Vercel proje
 ---
 
 DSA Quest is developed as a college Project-Based Learning (PBL) project. Its focus is to make DSA concepts easier to understand through visual interaction and game-based practice.
+
+
+## Credits and contribution record
+
+DSA Quest is developed as a college Project-Based Learning project. The default-branch Git history inspected for this portfolio review records 784 commits attributed to `pharswanmohit07-cell` and one commit with the author name `ROHIT` that is not linked to a GitHub account. The inspected history contains no commits attributed to `viratpaudel`.
+
+For that reason, this README does not assign specific DSA Quest features to Virat. If there were contributions made outside the repository's recorded commits, please add a verified description after the collaborators confirm the details.
